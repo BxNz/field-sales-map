@@ -81,7 +81,7 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit }) {
               </div>
               {v.apptDate && <div className="hist__line">ນັດ {v.apptDate}</div>}
               {v.note && <p className="hist__note">{v.note}</p>}
-              <VisitPhotos paths={v.photos} pending={v.photoPending} />
+              <VisitPhotos paths={v.photos} pending={v.photoPending} uploadError={v.photoUploadError} />
               {v.verified?.changed && <small className="hist__changed">ແກ້ຂໍ້ມູນຮ້ານຕອນເຂົ້າຫາ</small>}
             </li>
           ))}

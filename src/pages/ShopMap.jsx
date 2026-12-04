@@ -2,14 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
+import { collection, getDocs, query, where } from "firebase/firestore";
 import "leaflet/dist/leaflet.css";
 import { useAuth } from "../auth/AuthContext";
+import { db } from "../lib/firebase";
 import { hasCoords, useShops } from "../data/useShops";
 import { useRecentVisits } from "../data/useRecentVisits";
 import { flushPhotoQueue } from "../data/photos";
 import { deleteSampleShops, seedSampleShops } from "../data/seedShops";
 import { statusOf } from "../lib/statuses";
 import ShopDetail from "../components/ShopDetail";
+import VisitPhotos from "../components/VisitPhotos";
 import ShopForm from "../components/ShopForm";
 import VisitForm from "../components/VisitForm";
 import Modal from "../components/Modal";
@@ -60,10 +63,56 @@ function FitBounds({ points, fitKey }) {
   return null;
 }
 
-function ShopPopup({ shop }) {
+function ShopPopupPhoto({ shopId }) {
+  const [photo, setPhoto] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    setPhoto("");
+    setLoading(true);
+    setFailed(false);
+
+    getDocs(query(collection(db, "visits"), where("shopId", "==", shopId)))
+      .then((snapshot) => {
+        const visits = snapshot.docs.map((visit) => visit.data());
+        visits.sort(
+          (a, b) => (b.ts?.toMillis?.() ?? 0) - (a.ts?.toMillis?.() ?? 0)
+        );
+        const latestPhoto = visits
+          .flatMap((visit) => Array.isArray(visit.photos) ? visit.photos : [])
+          .find((path) => typeof path === "string" && path.length > 0);
+        if (live) setPhoto(latestPhoto || "");
+      })
+      .catch((err) => {
+        console.error("โหลดรูปร้านในแผนที่ไม่สำเร็จ:", err);
+        if (live) setFailed(true);
+      })
+      .finally(() => {
+        if (live) setLoading(false);
+      });
+
+    return () => {
+      live = false;
+    };
+  }, [shopId]);
+
+  if (loading) return <small className="popup__photo-state">ກຳລັງໂຫລດຮູບ…</small>;
+  if (failed) return <small className="popup__photo-state">ໂຫລດຮູບບໍ່ສຳເລັດ</small>;
+  if (!photo) return null;
+  return (
+    <div className="popup__photo">
+      <VisitPhotos paths={[photo]} />
+    </div>
+  );
+}
+
+function ShopPopup({ shop, active }) {
   const st = statusOf(shop.status);
   return (
     <div className="popup">
+      {active && <ShopPopupPhoto shopId={shop.id} />}
       <strong className="popup__name">{shop.name}</strong>
       <span className="popup__status" style={{ background: st.color }}>{st.label}</span>
       {shop.apptDate && (
@@ -113,13 +162,18 @@ export default function ShopMap() {
   const [active, setActive] = useState(() => new Set());
   const [sort, setSort] = useState("name");
   const [selectedId, setSelectedId] = useState(null);
+  const [popupShopId, setPopupShopId] = useState(null);
+  const [mobileFunnelOpen, setMobileFunnelOpen] = useState(false);
+  const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [focusReq, setFocusReq] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [form, setForm] = useState(null);
   const [toast, setToast] = useState("");
   const users = useUsers(true);
   useEffect(() => {
-    const run = () => flushPhotoQueue();
+    const run = () => {
+      flushPhotoQueue().catch((err) => console.warn("Could not flush queued photos.", err));
+    };
     run();
     window.addEventListener("online", run);
     const timer = setInterval(run, 60000);
@@ -167,6 +221,7 @@ export default function ShopMap() {
   const selectShop = (shop) => {
     focusOn(shop.id);
     setDetailId(shop.id);
+    setMobilePanelOpen(true);
   };
   const detailShop = detailId ? shops.find((s) => s.id === detailId) ?? null : null;
   const formShop = form?.id ? shops.find((s) => s.id === form.id) ?? null : null;
@@ -202,19 +257,36 @@ export default function ShopMap() {
   }
   return (
     <div className="mappage">
-      <FunnelBar
-        shops={shops}
-        visits={recentVisits}
-        days={days}
-        setDays={setDays}
-        active={active}
-        onToggle={toggle}
-        onClear={() => setActive(new Set())}
-        noGpsOn={filters.gps === "no"}
-        onToggleNoGps={() =>
-          setFilters((f) => ({ ...f, gps: f.gps === "no" ? "all" : "no" }))
-        }
-      />
+      <div className="mobile-funnel">
+        <button
+          type="button"
+          className="mobile-funnel__toggle"
+          aria-expanded={mobileFunnelOpen}
+          aria-controls="mobile-funnel-content"
+          onClick={() => setMobileFunnelOpen((open) => !open)}
+        >
+          <span>ສະຫຼຸບສະຖານະຮ້ານ</span>
+          <span>{mobileFunnelOpen ? "ຊ່ອນ ▲" : "ເປີດ ▼"}</span>
+        </button>
+        <div
+          id="mobile-funnel-content"
+          className={`mobile-funnel__content ${mobileFunnelOpen ? "is-open" : ""}`}
+        >
+          <FunnelBar
+            shops={shops}
+            visits={recentVisits}
+            days={days}
+            setDays={setDays}
+            active={active}
+            onToggle={toggle}
+            onClear={() => setActive(new Set())}
+            noGpsOn={filters.gps === "no"}
+            onToggleNoGps={() =>
+              setFilters((f) => ({ ...f, gps: f.gps === "no" ? "all" : "no" }))
+            }
+          />
+        </div>
+      </div>
 
       {error && (
         <p className="alert alert--error" role="alert">
@@ -261,11 +333,14 @@ export default function ShopMap() {
                     click: () => {
                       setSelectedId(s.id);
                       setDetailId(s.id);
+                      setMobilePanelOpen(false);
                     },
+                    popupopen: () => setPopupShopId(s.id),
+                    popupclose: () => setPopupShopId((id) => id === s.id ? null : id),
                   }}
                 >
                   <Popup>
-                    <ShopPopup shop={s} />
+                    <ShopPopup shop={s} active={popupShopId === s.id} />
                   </Popup>
                 </Marker>
               ))}
@@ -281,7 +356,16 @@ export default function ShopMap() {
             </div>
           )}
         </div>
-        <div className="side">
+        <div className={`side ${mobilePanelOpen ? "side--mobile-open" : ""}`}>
+          <button
+            type="button"
+            className="mobile-panel-toggle"
+            aria-expanded={mobilePanelOpen}
+            onClick={() => setMobilePanelOpen((open) => !open)}
+          >
+            <span>{mobilePanelOpen ? "ຊ່ອນ" : detailShop ? "ເປີດລາຍລະອຽດ" : "ລາຍຊື່ຮ້ານ"}</span>
+            <span>{detailShop ? detailShop.name : `${filtered.length} ຮ້ານ`}</span>
+          </button>
           <ShopList
             hidden={Boolean(detailShop)}
             shops={filtered}
@@ -320,6 +404,8 @@ export default function ShopMap() {
                 : "ບັນທຶກການເຂົ້າຫາ"
           }
           onClose={() => setForm(null)}
+          cardClassName={form.type === "visit" ? "modal__card--visit" : ""}
+          bodyClassName={form.type === "visit" ? "modal__body--visit" : ""}
         >
           {form.type === "visit" ? (
             <VisitForm
