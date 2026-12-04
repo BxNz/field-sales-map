@@ -6,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 import { useAuth } from "../auth/AuthContext";
 import { hasCoords, useShops } from "../data/useShops";
 import { useRecentVisits } from "../data/useRecentVisits";
+import { flushPhotoQueue } from "../data/photos";
 import { deleteSampleShops, seedSampleShops } from "../data/seedShops";
 import { statusOf } from "../lib/statuses";
 import ShopDetail from "../components/ShopDetail";
@@ -117,6 +118,16 @@ export default function ShopMap() {
   const [form, setForm] = useState(null);
   const [toast, setToast] = useState("");
   const users = useUsers(true);
+  useEffect(() => {
+    const run = () => flushPhotoQueue();
+    run();
+    window.addEventListener("online", run);
+    const timer = setInterval(run, 60000);
+    return () => {
+      window.removeEventListener("online", run);
+      clearInterval(timer);
+    };
+  }, []);
   const [days, setDays] = useState(7);
   const recentVisits = useRecentVisits(days);
   const markerRefs = useRef(new Map());
