@@ -2,10 +2,11 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     // ผู้ใช้ต้องมีเอกสาร users/{uid} และ active == true
+    // หมายเหตุ: ฐานข้อมูลของโปรเจกต์นี้ชื่อ "default" (ไม่มีวงเล็บ) ถ้าใช้ฐานข้อมูล (default) ให้เปลี่ยนกลับ
     function active() {
       return request.auth != null
-        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
-        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.active == true;
+        && firestore.exists(/databases/default/documents/users/$(request.auth.uid))
+        && firestore.get(/databases/default/documents/users/$(request.auth.uid)).data.active == true;
     }
 
     match /visits/{allPaths=**} {
