@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function profile() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+    function active() {
+      return signedIn()
+        && exists(/databases/$(db)/documents/users/$(request.auth.uid))
+        && profile().active == true;
+    }
+    function isAdmin() { return active() && profile().role == 'admin'; }
+
+    match /users/{uid} {
+      // ผู้ใช้อ่านเอกสารของตัวเองได้เสมอ (เพื่อให้แอปบอกได้ว่าถูกปิดสิทธิ์)
+      allow read: if signedIn() && (request.auth.uid == uid || active());
+      allow write: if isAdmin();
+    }
+    match /shops/{id} {
+      allow read: if active();
+      allow create, update: if active()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0;
+      allow delete: if isAdmin();
+    }
+    match /visits/{id} {
+      allow read: if active();
+      allow create: if active() && request.resource.data.by == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+  }
+}

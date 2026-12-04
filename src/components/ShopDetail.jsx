@@ -1,0 +1,89 @@
+import { hasCoords } from "../data/useShops";
+import { useVisits } from "../data/useVisits";
+import { isDue } from "../data/shopFilters";
+import { statusOf } from "../lib/statuses";
+
+const fmt = (t) => {
+  const d = t?.toDate?.();
+  return d ? d.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—";
+};
+
+function Chip({ status }) {
+  const st = statusOf(status);
+  return <span className="chip" style={{ background: st.color }}>{st.label}</span>;
+}
+
+export default function ShopDetail({ shop, users, onBack, onVisit, onEdit }) {
+  const { visits, loading } = useVisits(shop.id);
+  const due = isDue(shop);
+
+  return (
+    <aside className="panel detail" aria-label="รายละเอียดร้าน">
+      <div className="detail__head">
+        <button type="button" className="link" onClick={onBack}>← ລາຍການຮ້ານ</button>
+      </div>
+
+      <div className="detail__body">
+        <h2 className="detail__name">{shop.name}</h2>
+        <Chip status={shop.status} />
+
+        <div className="detail__actions">
+          <button type="button" className="btn" onClick={onVisit}>บันทึกการเข้าหา</button>
+          <button type="button" className="btn btn--ghost" onClick={onEdit}>แก้ไขร้าน</button>
+        </div>
+
+        <dl className="kv">
+          <dt>ເບີໂທ</dt>
+          <dd>{shop.phone ? <a href={`tel:${shop.phone.replace(/\s/g, "")}`}>{shop.phone}</a> : "—"}</dd>
+          <dt>ທີ່ຢູ່</dt>
+          <dd>{shop.address || "—"}</dd>
+          <dt>ພື້ນທີ່ · ສະຖານະ</dt>
+          <dd>{[shop.area, shop.sales].filter(Boolean).join(" · ") || "—"}</dd>
+          <dt>ປະເພດ · ລະຫັດ</dt>
+          <dd>{[shop.type, shop.code].filter(Boolean).join(" · ") || "—"}</dd>
+          <dt>ຕຳແໜ່ງ</dt>
+          <dd>
+            {hasCoords(shop) ? (
+              <>
+                {shop.lat}, {shop.lng}{" "}
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${shop.lat},${shop.lng}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  ນຳທາງ
+                </a>
+              </>
+            ) : (
+              "ยังไม่มีพิกัด (กด “แก้ไขร้าน” เพื่อปักหมุด)"
+            )}
+          </dd>
+          <dt>ມື້ນັດ</dt>
+          <dd className={due ? "is-due" : ""}>{shop.apptDate || "—"}</dd>
+          <dt>ເຂົ້າຫາລ່າສູດ</dt>
+          <dd>{fmt(shop.lastVisit)}</dd>
+        </dl>
+
+        <h3 className="detail__h3">ປະວັດການ</h3>
+        {loading && <p className="muted">ກຳລັງໂຫລດ…</p>}
+        {!loading && visits.length === 0 && <p className="muted">ຍັງບໍ່ມີປະວັດການ</p>}
+        <ol className="history">
+          {visits.map((v) => (
+            <li key={v.id} className="hist">
+              <div className="hist__top">
+                <strong>{fmt(v.ts)}</strong>
+                <span>{users[v.by] || "—"}</span>
+              </div>
+              <div className="hist__flow">
+                <Chip status={v.from} /> <span aria-label="เป็น">→</span> <Chip status={v.to} />
+              </div>
+              {v.apptDate && <div className="hist__line">ນັດ {v.apptDate}</div>}
+              {v.note && <p className="hist__note">{v.note}</p>}
+              {v.verified?.changed && <small className="hist__changed">ແກ້ຂໍ້ມູນຮ້ານຕອນເຂົ້າຫາ</small>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </aside>
+  );
+}

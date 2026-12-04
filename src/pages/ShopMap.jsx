@@ -1,0 +1,362 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import MarkerClusterGroup from "react-leaflet-cluster";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { useAuth } from "../auth/AuthContext";
+import { hasCoords, useShops } from "../data/useShops";
+import { useRecentVisits } from "../data/useRecentVisits";
+import { deleteSampleShops, seedSampleShops } from "../data/seedShops";
+import { statusOf } from "../lib/statuses";
+import ShopDetail from "../components/ShopDetail";
+import ShopForm from "../components/ShopForm";
+import VisitForm from "../components/VisitForm";
+import Modal from "../components/Modal";
+import FunnelBar from "../components/FunnelBar";
+import { useUsers } from "../data/useUsers";
+import {
+  DEFAULT_FILTERS,
+  applyFilters,
+  isDue,
+  sortShops,
+  uniqueValues,
+} from "../data/shopFilters";
+import ShopList from "../components/ShopList";
+
+const VIENTIANE = [17.9757, 102.6331];
+
+
+// ไอคอนหมุดสีตามสถานะ (สร้างครั้งเดียวต่อสถานะ/สถานะนัดเลยกำหนด)
+const iconCache = new Map();
+function pinIcon(status, due) {
+  const key = `${status}|${due}`;
+  if (!iconCache.has(key)) {
+    iconCache.set(
+      key,
+      L.divIcon({
+        className: "pin-wrap",
+        html: `<span class="pin ${due ? "pin--due" : ""}" style="background:${statusOf(status).color}"></span>`,
+        iconSize: [26, 26],
+        iconAnchor: [13, 13],
+        popupAnchor: [0, -12],
+      })
+    );
+  }
+  return iconCache.get(key);
+}
+
+// ปรับมุมมองให้พอดีกับร้านที่แสดง เมื่อข้อมูลมาครั้งแรกหรือเมื่อเปลี่ยนตัวกรอง
+function FitBounds({ points, fitKey }) {
+  const map = useMap();
+  const lastKey = useRef(null);
+  useEffect(() => {
+    if (!points.length || lastKey.current === fitKey) return;
+    lastKey.current = fitKey;
+    map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 16 });
+  }, [points, fitKey, map]);
+  return null;
+}
+
+function ShopPopup({ shop }) {
+  const st = statusOf(shop.status);
+  return (
+    <div className="popup">
+      <strong className="popup__name">{shop.name}</strong>
+      <span className="popup__status" style={{ background: st.color }}>{st.label}</span>
+      {shop.apptDate && (
+        <p className={isDue(shop) ? "popup__due" : ""}>นัด: {shop.apptDate}</p>
+      )}
+      {shop.phone && (
+        <p><a href={`tel:${shop.phone.replace(/\s/g, "")}`}>{shop.phone}</a></p>
+      )}
+      {shop.address && <p>{shop.address}</p>}
+      <a
+        className="popup__nav"
+        href={`https://www.google.com/maps/dir/?api=1&destination=${shop.lat},${shop.lng}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        ນຳທາງດ້ວຍ Google Maps
+      </a>
+    </div>
+  );
+}
+
+function FocusShop({ request, shop, markerRefs, clusterRef }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!request || !shop || !hasCoords(shop)) return;
+    const marker = markerRefs.current.get(shop.id);
+    const group = clusterRef.current;
+    try {
+      if (marker && group?.zoomToShowLayer) {
+        group.zoomToShowLayer(marker, () => marker.openPopup());
+        return;
+      }
+    } catch (err) {
+      console.warn("zoomToShowLayer ไม่สำเร็จ ใช้ flyTo แทน", err);
+    }
+    map.flyTo([shop.lat, shop.lng], Math.max(map.getZoom(), 16));
+    map.once("moveend", () => markerRefs.current.get(shop.id)?.openPopup());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request, shop?.id]);
+  return null;
+}
+
+export default function ShopMap() {
+  const { user, role } = useAuth();
+  const { shops, loading, error } = useShops(true);
+  const [days, setDays] = useState(7);
+  const recentVisits = useRecentVisits(days);
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [active, setActive] = useState(() => new Set());
+  const [sort, setSort] = useState("name");
+  const [selectedId, setSelectedId] = useState(null);
+  const [focusReq, setFocusReq] = useState(null);
+  const [detailId, setDetailId] = useState(null);
+  const [form, setForm] = useState(null);
+  const [toast, setToast] = useState("");
+  const users = useUsers(true);
+  const markerRefs = useRef(new Map());
+  const clusterRef = useRef(null);
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+
+  const options = useMemo(
+    () => ({
+      areas: uniqueValues(shops, "area"),
+      sales: uniqueValues(shops, "sales"),
+      types: uniqueValues(shops, "type"),
+    }),
+    [shops]
+  );
+
+  // ตัวกรองชุดเดียวใช้ทั้งแผนที่และรายการ
+  const filtered = useMemo(
+    () => sortShops(applyFilters(shops, filters, active), sort),
+    [shops, filters, active, sort]
+  );
+
+  const onMap = useMemo(() => filtered.filter(hasCoords), [filtered]);
+  const noGps = filtered.length - onMap.length;
+  const points = useMemo(() => onMap.map((s) => [s.lat, s.lng]), [onMap]);
+  const fitKey = `${[...active].sort().join(",")}|${JSON.stringify(filters)}|${shops.length ? "data" : "empty"}`;
+  const focusShop = focusReq ? shops.find((s) => s.id === focusReq.id) : null;
+
+  const resetFilters = () => {
+    setFilters(DEFAULT_FILTERS);
+    setActive(new Set());
+  };
+  const toggleNoGps = () =>
+    setFilters((prev) => ({
+      ...prev,
+      gps: prev.gps === "no" ? "all" : "no",
+    }));
+  const focusOn = (id) => {
+    setSelectedId(id);
+    setFocusReq({ id, nonce: Date.now() });
+  };
+  const selectShop = (shop) => {
+    focusOn(shop.id);
+    setDetailId(shop.id);
+  };
+  const detailShop = detailId ? shops.find((s) => s.id === detailId) ?? null : null;
+  const formShop = form?.id ? shops.find((s) => s.id === form.id) ?? null : null;
+
+  function showToast(result, text = "บันทึกแล้ว") {
+    setToast(result === "queued" ? "บันทึกในเครื่องแล้ว จะซิงก์เมื่อออนไลน์" : text);
+  }
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const toggle = (key) =>
+    setActive((prev) => {
+      const next = new Set(prev);
+      next.has(key) ? next.delete(key) : next.add(key);
+      return next;
+    });
+
+  async function run(label, fn) {
+    setBusy(label);
+    setMsg("");
+    try {
+      setMsg(await fn());
+    } catch (err) {
+      console.error(err);
+      setMsg(`ไม่สำเร็จ: ${err.code || err.message}`);
+    } finally {
+      setBusy("");
+    }
+  }
+  return (
+    <div className="mappage">
+      <FunnelBar
+        shops={shops}
+        visits={recentVisits}
+        days={days}
+        setDays={setDays}
+        active={active}
+        onToggle={toggle}
+        onClear={() => setActive(new Set())}
+        noGpsOn={filters.gps === "no"}
+        onToggleNoGps={toggleNoGps}
+      />
+
+      {error && (
+        <p className="alert alert--error" role="alert">
+          ໂຫລດຂໍ້ມຸນຮ້ານບໍ່ສຳເລັດ ({error.code}) ກວດ Security Rules ຂອງ shops
+        </p>
+      )}
+
+      <div className="workspace">
+        <div className="mapbox">
+          <MapContainer
+            center={VIENTIANE}
+            zoom={12}
+            className="leaflet-fill"
+            preferCanvas
+          >
+            <TileLayer
+              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+              maxZoom={19}
+            />
+            <FitBounds points={points} fitKey={fitKey} />
+            <FocusShop request={focusReq} shop={focusShop} markerRefs={markerRefs} clusterRef={clusterRef} />
+            <MarkerClusterGroup
+              ref={clusterRef}
+              chunkedLoading
+              maxClusterRadius={50}
+            >
+              {onMap.map((s) => (
+                <Marker
+                  key={s.id}
+                  ref={(m) => (m ? markerRefs.current.set(s.id, m) : markerRefs.current.delete(s.id))}
+                  position={[s.lat, s.lng]}
+                  icon={pinIcon(s.status || "wait", isDue(s))}
+                  eventHandlers={{
+                    click: () => {
+                      setSelectedId(s.id);
+                      setDetailId(s.id);
+                    },
+                  }}
+                >
+                  <Popup>
+                    <ShopPopup shop={s} />
+                  </Popup>
+                </Marker>
+              ))}
+            </MarkerClusterGroup>
+          </MapContainer>
+
+          {loading && <div className="mapbox__overlay">ກຳລັງໂຫລດ…</div>}
+          {!loading && shops.length === 0 && !error && (
+            <div className="mapbox__overlay mapbox__overlay--empty">
+              ຍັງບໍ່ຮ້ານຄ້າໃນລະບົບ
+              {role === "admin" &&
+                " — กด “เพิ่มร้านตัวอย่าง” ด้านล่างเพื่อทดสอบแผนที่"}
+            </div>
+          )}
+        </div>
+        <div className="side">
+          <ShopList
+            hidden={Boolean(detailShop)}
+            shops={filtered}
+            total={shops.length}
+            noGps={noGps}
+            filters={filters}
+            setFilters={setFilters}
+            statuses={active}
+            options={options}
+            sort={sort}
+            setSort={setSort}
+            selectedId={selectedId}
+            onSelect={selectShop}
+            onReset={resetFilters}
+            onAdd={() => setForm({ type: "new" })}
+          />
+          {detailShop && (
+            <ShopDetail
+              shop={detailShop}
+              users={users}
+              onBack={() => setDetailId(null)}
+              onVisit={() => setForm({ type: "visit", id: detailShop.id })}
+              onEdit={() => setForm({ type: "edit", id: detailShop.id })}
+            />
+          )}
+        </div>
+      </div>
+
+      {form && (form.type === "new" || formShop) && (
+        <Modal
+          title={form.type === "new" ? "ເພີ່ມຮ້ານໃໝ່" : form.type === "edit" ? "แก้ไขร້ານ" : "ບັນທຶກການເຂົ້າຫາ"}
+          onClose={() => setForm(null)}
+        >
+          {form.type === "visit" ? (
+            <VisitForm
+              shop={formShop}
+              uid={user.uid}
+              onDone={(result) => {
+                setForm(null);
+                showToast(result, "ບັນທຶກການເຂົ້າຫາ");
+              }}
+            />
+          ) : (
+            <ShopForm
+              shop={form.type === "edit" ? formShop : null}
+              uid={user.uid}
+              options={options}
+              onDone={({ id, result }) => {
+                setForm(null);
+                showToast(result, form.type === "new" ? "ເພີ່ມຮ້ານແລ້ວ" : "ບັນທຶກການແກ້ໄຂແລ້ວ");
+                if (form.type === "new") {
+                  setDetailId(id);
+                  focusOn(id);
+                }
+              }}
+            />
+          )}
+        </Modal>
+      )}
+      {toast && <div className="toast" role="status">{toast}</div>}
+
+      {role === "admin" && (
+        <details className="devtools">
+          <summary>ເຄື່ອງມືທົດສອບ (Admin)</summary>
+          <div className="devtools__row">
+            <button
+              className="btn btn--ghost"
+              disabled={Boolean(busy)}
+              onClick={() =>
+                run("seed", async () => {
+                  await seedSampleShops(user.uid, 40);
+                  return "ເພີ່ມຮ້ານຕົວຢ່າງ 40 ຮ້ານແລ້ວ";
+                })
+              }
+            >
+              {busy === "seed" ? "ກຳລັງເພີ່ມ…" : "ເພີ່ມຮ້ານຕົວຢ່າງ 40 ຮ້ານ"}
+            </button>
+            <button
+              className="btn btn--ghost"
+              disabled={Boolean(busy)}
+              onClick={() =>
+                run(
+                  "del",
+                  async () =>
+                    `ลบร້ານຕົວຢ່າງ ${await deleteSampleShops()} ຮ້ານແລ້ວ`,
+                )
+              }
+            >
+              {busy === "del" ? "ກຳລັງลบ…" : "ลบร້ານຕົວຢ່າງທັງຫມົດ"}
+            </button>
+            {msg && <span className="muted devtools__msg">{msg}</span>}
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}

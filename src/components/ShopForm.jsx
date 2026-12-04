@@ -1,0 +1,233 @@
+import { useEffect, useRef, useState } from "react";
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import L from "leaflet";
+import { createShop, updateShop } from "../data/saveShop";
+import { getPosition } from "../lib/geo";
+import { parseCoord, round6 } from "../lib/parseCoord";
+import { hasCoords } from "../data/useShops";
+
+const VIENTIANE = [17.9757, 102.6331];
+const pickIcon = L.divIcon({
+  className: "pin-wrap",
+  html: '<span class="pin pin--pick"></span>',
+  iconSize: [26, 26],
+  iconAnchor: [13, 13],
+});
+
+function ClickToPick({ onPick }) {
+  useMapEvents({
+    click: (e) => onPick({ lat: round6(e.latlng.lat), lng: round6(e.latlng.lng) }),
+  });
+  return null;
+}
+
+// เลื่อนแผนที่ไปที่หมุดเมื่อพิกัดมาจาก GPS/การวางค่า (focusKey เปลี่ยน) ไม่ใช่ตอนกดบนแผนที่เอง
+function Recenter({ pin, focusKey }) {
+  const map = useMap();
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (pin) map.setView([pin.lat, pin.lng], Math.max(map.getZoom(), 17));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey]);
+  return null;
+}
+
+function PinPicker({ pin, onPick, focusKey }) {
+  return (
+    <MapContainer
+      center={pin ? [pin.lat, pin.lng] : VIENTIANE}
+      zoom={pin ? 17 : 13}
+      className="pinpicker"
+    >
+      <TileLayer
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        maxZoom={19}
+      />
+      <ClickToPick onPick={onPick} />
+      <Recenter pin={pin} focusKey={focusKey} />
+      {pin && (
+        <Marker
+          position={[pin.lat, pin.lng]}
+          icon={pickIcon}
+          draggable
+          eventHandlers={{
+            dragend: (e) => {
+              const p = e.target.getLatLng();
+              onPick({ lat: round6(p.lat), lng: round6(p.lng) });
+            },
+          }}
+        />
+      )}
+    </MapContainer>
+  );
+}
+
+// shop = null -> เพิ่มร้านใหม่, shop = ข้อมูลร้าน -> แก้ไข
+export default function ShopForm({ shop, uid, options, onDone }) {
+  const editing = Boolean(shop);
+  const [v, setV] = useState({
+    name: shop?.name ?? "",
+    code: shop?.code ?? "",
+    phone: shop?.phone ?? "",
+    address: shop?.address ?? "",
+    area: shop?.area ?? "",
+    sales: shop?.sales ?? "",
+    type: shop?.type ?? "",
+  });
+  const [pin, setPin] = useState(shop && hasCoords(shop) ? { lat: shop.lat, lng: shop.lng } : null);
+  const [focusKey, setFocusKey] = useState(0);
+  const [coordText, setCoordText] = useState("");
+  const [gpsBusy, setGpsBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const set = (patch) => setV((x) => ({ ...x, ...patch }));
+  const setPinFromOutside = (p) => {
+    setPin(p);
+    setFocusKey((k) => k + 1);
+  };
+
+  async function useMyLocation() {
+    setNote("");
+    setGpsBusy(true);
+    try {
+      const p = await getPosition();
+      setPinFromOutside({ lat: p.lat, lng: p.lng });
+      setNote(`ใช้ตำแหน่งปัจจุบันแล้ว (คลาดเคลื่อนประมาณ ${p.accuracy} ม.)`);
+    } catch (err) {
+      setNote(err.message);
+    } finally {
+      setGpsBusy(false);
+    }
+  }
+
+  function applyCoordText() {
+    const p = parseCoord(coordText);
+    if (!p) {
+      setNote("อ่านพิกัดไม่ได้ ใช้รูปแบบ 17.97, 102.63 หรือลิงก์ Google Maps แบบเต็มที่มี @lat,lng (ลิงก์สั้น maps.app.goo.gl อ่านไม่ได้)");
+      return;
+    }
+    setPinFromOutside(p);
+    setCoordText("");
+    setNote("");
+  }
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    setError("");
+    if (!v.name.trim()) {
+      setError("ຕື່ມຊື່ຮ້ານ");
+      return;
+    }
+    setBusy(true);
+    try {
+      const values = { ...v, lat: pin?.lat ?? null, lng: pin?.lng ?? null };
+      if (editing) {
+        const result = await updateShop(shop.id, values, uid);
+        onDone({ id: shop.id, result });
+      } else {
+        onDone(await createShop(values, uid));
+      }
+    } catch (err) {
+      console.error(err);
+      setError(
+        err.code === "permission-denied"
+          ? "ไม่มีสิทธิ์บันทึก ตรวจ Security Rules และสถานะบัญชี"
+          : `บันทึกไม่สำเร็จ: ${err.code || err.message}`
+      );
+      setBusy(false);
+    }
+  }
+
+  const list = (id, items) => (
+    <datalist id={id}>{items.map((x) => <option key={x} value={x} />)}</datalist>
+  );
+
+  return (
+    <form className="form" onSubmit={onSubmit} noValidate>
+      <label>
+        <span className="req">ຊື່ຮ້ານ</span>
+        <input className="field" value={v.name} onChange={(e) => set({ name: e.target.value })} autoFocus required />
+      </label>
+      <div className="form__row">
+        <label>
+          ເບີໂທ
+          <input className="field" type="tel" inputMode="tel" value={v.phone} onChange={(e) => set({ phone: e.target.value })} />
+        </label>
+        <label>
+          ລະຫັດຮ້ານ
+          <input className="field" value={v.code} onChange={(e) => set({ code: e.target.value })} />
+        </label>
+      </div>
+      <label>
+        ທີ່ຢູ່ / ບ້ານ
+        <input className="field" value={v.address} onChange={(e) => set({ address: e.target.value })} />
+      </label>
+      <div className="form__row form__row--3">
+        <label>
+          ພື້ນທີ່/ເມືອງ
+          <input className="field" list="dl-area" value={v.area} onChange={(e) => set({ area: e.target.value })} />
+        </label>
+        <label>
+          ສາຍຂາຍ
+          <input className="field" list="dl-sales" value={v.sales} onChange={(e) => set({ sales: e.target.value })} />
+        </label>
+        <label>
+          ປະເພດຮ້ານ
+          <input className="field" list="dl-type" value={v.type} onChange={(e) => set({ type: e.target.value })} />
+        </label>
+      </div>
+      {list("dl-area", options.areas)}
+      {list("dl-sales", options.sales)}
+      {list("dl-type", options.types)}
+
+      <fieldset className="form__pin">
+        <legend>ຕຳແໜ່ງຮ້ານ</legend>
+        <PinPicker pin={pin} onPick={setPin} focusKey={focusKey} />
+        <p className="muted form__hint">
+          ກົດແຜນທີ່ເພື່ອປັກຫມຸດ ລາກຫມຸດເພື່ອປັບ{" "}
+          {pin ? <strong>({pin.lat}, {pin.lng})</strong> : <strong>(ຍັງບໍ່ໄດ້ປັກຫມຸດ)</strong>}
+        </p>
+        <div className="form__row">
+          <button type="button" className="btn btn--ghost" onClick={useMyLocation} disabled={gpsBusy}>
+            {gpsBusy ? "ກຳລັງຫາຕຳແໜ່ງ..." : "ໃຊ້ຕຳແໜ່ງປັດຈຸບັນ"}
+          </button>
+          {pin && (
+            <button type="button" className="btn btn--ghost" onClick={() => setPin(null)}>
+              ລຶບຕຳແໜ່ງ
+            </button>
+          )}
+        </div>
+        <div className="form__coord">
+          <input
+            className="field"
+            placeholder="ວາງຕຳແຫນ່ງ 17.97, 102.63 ຫລື ລິ້ງ Google Maps"
+            value={coordText}
+            onChange={(e) => setCoordText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                applyCoordText();
+              }
+            }}
+          />
+          <button type="button" className="btn btn--ghost" onClick={applyCoordText} disabled={!coordText.trim()}>
+            ໃຊ້ຄ່ານີ້
+          </button>
+        </div>
+        {note && <p className="muted form__hint" role="status">{note}</p>}
+      </fieldset>
+
+      {error && <p className="alert alert--error" role="alert">{error}</p>}
+      <button className="btn" type="submit" disabled={busy}>
+        {busy ? "ກຳລັງບັນທຶກ…" : editing ? "ບັນທຶກການແກ້ໄຂ" : "ເພີ່ມຮ້ານ"}
+      </button>
+    </form>
+  );
+}
