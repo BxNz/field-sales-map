@@ -165,6 +165,7 @@ export default function ShopMap() {
   const [popupShopId, setPopupShopId] = useState(null);
   const [mobileFunnelOpen, setMobileFunnelOpen] = useState(false);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  const [isSatellite, setIsSatellite] = useState(false);
   const [focusReq, setFocusReq] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [form, setForm] = useState(null);
@@ -296,17 +297,35 @@ export default function ShopMap() {
 
       <div className="workspace">
         <div className="mapbox">
+          <button
+            type="button"
+            className="map-layer-toggle"
+            aria-pressed={isSatellite}
+            onClick={() => setIsSatellite((current) => !current)}
+          >
+            {isSatellite ? "ແຜນທີ່" : "ດາວທຽມ"}
+          </button>
           <MapContainer
             center={VIENTIANE}
             zoom={12}
             className="leaflet-fill"
             preferCanvas
           >
-            <TileLayer
-              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-              maxZoom={19}
-            />
+            {isSatellite ? (
+              <TileLayer
+                key="satellite"
+                url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+                attribution='Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community'
+                maxZoom={19}
+              />
+            ) : (
+              <TileLayer
+                key="street"
+                url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                maxZoom={19}
+              />
+            )}
             <FitBounds points={points} fitKey={fitKey} />
             <FocusShop
               request={focusReq}
