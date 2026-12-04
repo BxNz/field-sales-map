@@ -2,14 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
+import { collection, getDocs, query, where } from "firebase/firestore";
 import "leaflet/dist/leaflet.css";
 import { useAuth } from "../auth/AuthContext";
+import { db } from "../lib/firebase";
 import { hasCoords, useShops } from "../data/useShops";
 import { useRecentVisits } from "../data/useRecentVisits";
 import { flushPhotoQueue } from "../data/photos";
 import { deleteSampleShops, seedSampleShops } from "../data/seedShops";
 import { statusOf } from "../lib/statuses";
 import ShopDetail from "../components/ShopDetail";
+import VisitPhotos from "../components/VisitPhotos";
 import ShopForm from "../components/ShopForm";
 import VisitForm from "../components/VisitForm";
 import Modal from "../components/Modal";
@@ -60,10 +63,56 @@ function FitBounds({ points, fitKey }) {
   return null;
 }
 
-function ShopPopup({ shop }) {
+function ShopPopupPhoto({ shopId }) {
+  const [photo, setPhoto] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    setPhoto("");
+    setLoading(true);
+    setFailed(false);
+
+    getDocs(query(collection(db, "visits"), where("shopId", "==", shopId)))
+      .then((snapshot) => {
+        const visits = snapshot.docs.map((visit) => visit.data());
+        visits.sort(
+          (a, b) => (b.ts?.toMillis?.() ?? 0) - (a.ts?.toMillis?.() ?? 0)
+        );
+        const latestPhoto = visits
+          .flatMap((visit) => Array.isArray(visit.photos) ? visit.photos : [])
+          .find((path) => typeof path === "string" && path.length > 0);
+        if (live) setPhoto(latestPhoto || "");
+      })
+      .catch((err) => {
+        console.error("โหลดรูปร้านในแผนที่ไม่สำเร็จ:", err);
+        if (live) setFailed(true);
+      })
+      .finally(() => {
+        if (live) setLoading(false);
+      });
+
+    return () => {
+      live = false;
+    };
+  }, [shopId]);
+
+  if (loading) return <small className="popup__photo-state">ກຳລັງໂຫລດຮູບ…</small>;
+  if (failed) return <small className="popup__photo-state">ໂຫລດຮູບບໍ່ສຳເລັດ</small>;
+  if (!photo) return null;
+  return (
+    <div className="popup__photo">
+      <VisitPhotos paths={[photo]} />
+    </div>
+  );
+}
+
+function ShopPopup({ shop, active }) {
   const st = statusOf(shop.status);
   return (
     <div className="popup">
+      {active && <ShopPopupPhoto shopId={shop.id} />}
       <strong className="popup__name">{shop.name}</strong>
       <span className="popup__status" style={{ background: st.color }}>{st.label}</span>
       {shop.apptDate && (
@@ -113,6 +162,7 @@ export default function ShopMap() {
   const [active, setActive] = useState(() => new Set());
   const [sort, setSort] = useState("name");
   const [selectedId, setSelectedId] = useState(null);
+  const [popupShopId, setPopupShopId] = useState(null);
   const [focusReq, setFocusReq] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [form, setForm] = useState(null);
@@ -264,10 +314,12 @@ export default function ShopMap() {
                       setSelectedId(s.id);
                       setDetailId(s.id);
                     },
+                    popupopen: () => setPopupShopId(s.id),
+                    popupclose: () => setPopupShopId((id) => id === s.id ? null : id),
                   }}
                 >
                   <Popup>
-                    <ShopPopup shop={s} />
+                    <ShopPopup shop={s} active={popupShopId === s.id} />
                   </Popup>
                 </Marker>
               ))}

@@ -139,6 +139,11 @@ h1, h2 { line-height: 1.25; margin: 0 0 .25rem; }
 .popup__status { justify-self: start; color: var(--white); font-size: .78rem; font-weight: 700; padding: .05rem .6rem; border-radius: 99px; }
 .popup__due { color: var(--danger); font-weight: 700; }
 .popup__nav { margin-top: .25rem; color: var(--teal); font-weight: 500; }
+.popup__photo { max-width: 16rem; }
+.popup__photo .hist__photos { display: block; }
+.popup__photo .hist__photos a { display: block; }
+.popup__photo .hist__photo { width: 100%; height: 8rem; object-fit: cover; }
+.popup__photo-state { color: var(--ink-soft); }
 
 .devtools { padding: .5rem .9rem; background: var(--white); border-top: 1px solid var(--line); }
 .devtools summary { cursor: pointer; color: var(--ink-soft); font-size: .9rem; }
