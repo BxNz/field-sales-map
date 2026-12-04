@@ -2,6 +2,8 @@ import { hasCoords } from "../data/useShops";
 import { useVisits } from "../data/useVisits";
 import { isDue } from "../data/shopFilters";
 import { statusOf } from "../lib/statuses";
+import VisitPhotos from "./VisitPhotos";
+
 
 const fmt = (t) => {
   const d = t?.toDate?.();
@@ -79,6 +81,7 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit }) {
               </div>
               {v.apptDate && <div className="hist__line">ນັດ {v.apptDate}</div>}
               {v.note && <p className="hist__note">{v.note}</p>}
+              <VisitPhotos paths={v.photos} pending={v.photoPending} />
               {v.verified?.changed && <small className="hist__changed">ແກ້ຂໍ້ມູນຮ້ານຕອນເຂົ້າຫາ</small>}
             </li>
           ))}

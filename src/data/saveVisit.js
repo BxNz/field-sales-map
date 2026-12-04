@@ -1,13 +1,33 @@
 import {
-  Timestamp, collection, doc, serverTimestamp, writeBatch,
+  Timestamp,
+  collection,
+  doc,
+  serverTimestamp,
+  writeBatch,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { settle } from "./offline";
 
 // บันทึกการเข้าหา: สร้าง visit + อัปเดตร้าน ใน batched write เดียว (สเปกหัวข้อ 6)
 // ไม่ให้เหลือแค่อย่างใดอย่างหนึ่ง
-export function saveVisit({ shop, uid, ts, status, apptDate, note, verified, coords, setShopPin }) {
-  const visitRef = doc(collection(db, "visits"));
+// สร้าง id ล่วงหน้า เพื่อใช้ตั้งชื่อไฟล์รูปก่อนเขียนเอกสาร
+export const newVisitId = () => doc(collection(db, "visits")).id;
+
+export function saveVisit({
+  shop,
+  uid,
+  ts,
+  status,
+  apptDate,
+  note,
+  verified,
+  coords,
+  setShopPin,
+  visitId,
+  photos = [],
+  photoPending = false,
+}) {
+  const visitRef = doc(db, "visits", visitId ?? newVisitId());
   const shopRef = doc(db, "shops", shop.id);
 
   const changed =
@@ -30,7 +50,8 @@ export function saveVisit({ shop, uid, ts, status, apptDate, note, verified, coo
     to: status,
     apptDate,
     note,
-    photos: [], // รูปหน้าร้านเพิ่มในช่วง 3 (ต้องเปิด Firebase Storage)
+    photos, // path ใน Firebase Storage
+    ...(photoPending ? { photoPending: true } : {}), // รูปค้างในคิวเครื่อง รออัปโหลด
     ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
     verified: { ...verified, changed },
     createdAt: serverTimestamp(),
