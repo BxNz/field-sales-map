@@ -1,5 +1,5 @@
 // คิวรูปที่ยังอัปโหลดไม่ได้ (ออฟไลน์/เน็ตหลุด) เก็บใน IndexedDB ของเครื่อง
-// Firestore คิวเอกสารให้เอง แต่ Firebase Storage ไม่คิวไฟล์ให้ จึงต้องมีคิวนี้
+// Firestore queues documents, but Cloudinary uploads need this local queue while offline.
 const DB = "kcc-shops-queue";
 const STORE = "photos";
 

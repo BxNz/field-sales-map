@@ -50,7 +50,7 @@ export function saveVisit({
     to: status,
     apptDate,
     note,
-    photos, // path ใน Firebase Storage
+    photos, // Cloudinary IDs are prefixed; legacy Firebase Storage paths remain supported.
     ...(photoPending ? { photoPending: true } : {}), // รูปค้างในคิวเครื่อง รออัปโหลด
     ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
     verified: { ...verified, changed },

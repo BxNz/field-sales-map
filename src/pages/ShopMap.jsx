@@ -119,7 +119,9 @@ export default function ShopMap() {
   const [toast, setToast] = useState("");
   const users = useUsers(true);
   useEffect(() => {
-    const run = () => flushPhotoQueue();
+    const run = () => {
+      flushPhotoQueue().catch((err) => console.warn("Could not flush queued photos.", err));
+    };
     run();
     window.addEventListener("online", run);
     const timer = setInterval(run, 60000);
@@ -320,6 +322,8 @@ export default function ShopMap() {
                 : "ບັນທຶກການເຂົ້າຫາ"
           }
           onClose={() => setForm(null)}
+          cardClassName={form.type === "visit" ? "modal__card--visit" : ""}
+          bodyClassName={form.type === "visit" ? "modal__body--visit" : ""}
         >
           {form.type === "visit" ? (
             <VisitForm
