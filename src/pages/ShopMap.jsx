@@ -163,6 +163,8 @@ export default function ShopMap() {
   const [sort, setSort] = useState("name");
   const [selectedId, setSelectedId] = useState(null);
   const [popupShopId, setPopupShopId] = useState(null);
+  const [mobileFunnelOpen, setMobileFunnelOpen] = useState(false);
+  const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [focusReq, setFocusReq] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [form, setForm] = useState(null);
@@ -219,6 +221,7 @@ export default function ShopMap() {
   const selectShop = (shop) => {
     focusOn(shop.id);
     setDetailId(shop.id);
+    setMobilePanelOpen(true);
   };
   const detailShop = detailId ? shops.find((s) => s.id === detailId) ?? null : null;
   const formShop = form?.id ? shops.find((s) => s.id === form.id) ?? null : null;
@@ -254,19 +257,36 @@ export default function ShopMap() {
   }
   return (
     <div className="mappage">
-      <FunnelBar
-        shops={shops}
-        visits={recentVisits}
-        days={days}
-        setDays={setDays}
-        active={active}
-        onToggle={toggle}
-        onClear={() => setActive(new Set())}
-        noGpsOn={filters.gps === "no"}
-        onToggleNoGps={() =>
-          setFilters((f) => ({ ...f, gps: f.gps === "no" ? "all" : "no" }))
-        }
-      />
+      <div className="mobile-funnel">
+        <button
+          type="button"
+          className="mobile-funnel__toggle"
+          aria-expanded={mobileFunnelOpen}
+          aria-controls="mobile-funnel-content"
+          onClick={() => setMobileFunnelOpen((open) => !open)}
+        >
+          <span>ສະຫຼຸບສະຖານະຮ້ານ</span>
+          <span>{mobileFunnelOpen ? "ຊ່ອນ ▲" : "ເປີດ ▼"}</span>
+        </button>
+        <div
+          id="mobile-funnel-content"
+          className={`mobile-funnel__content ${mobileFunnelOpen ? "is-open" : ""}`}
+        >
+          <FunnelBar
+            shops={shops}
+            visits={recentVisits}
+            days={days}
+            setDays={setDays}
+            active={active}
+            onToggle={toggle}
+            onClear={() => setActive(new Set())}
+            noGpsOn={filters.gps === "no"}
+            onToggleNoGps={() =>
+              setFilters((f) => ({ ...f, gps: f.gps === "no" ? "all" : "no" }))
+            }
+          />
+        </div>
+      </div>
 
       {error && (
         <p className="alert alert--error" role="alert">
@@ -313,6 +333,7 @@ export default function ShopMap() {
                     click: () => {
                       setSelectedId(s.id);
                       setDetailId(s.id);
+                      setMobilePanelOpen(false);
                     },
                     popupopen: () => setPopupShopId(s.id),
                     popupclose: () => setPopupShopId((id) => id === s.id ? null : id),
@@ -335,7 +356,16 @@ export default function ShopMap() {
             </div>
           )}
         </div>
-        <div className="side">
+        <div className={`side ${mobilePanelOpen ? "side--mobile-open" : ""}`}>
+          <button
+            type="button"
+            className="mobile-panel-toggle"
+            aria-expanded={mobilePanelOpen}
+            onClick={() => setMobilePanelOpen((open) => !open)}
+          >
+            <span>{mobilePanelOpen ? "ຊ່ອນ" : detailShop ? "ເປີດລາຍລະອຽດ" : "ລາຍຊື່ຮ້ານ"}</span>
+            <span>{detailShop ? detailShop.name : `${filtered.length} ຮ້ານ`}</span>
+          </button>
           <ShopList
             hidden={Boolean(detailShop)}
             shops={filtered}
