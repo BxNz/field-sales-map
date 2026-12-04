@@ -22,6 +22,8 @@ import {
   uniqueValues,
 } from "../data/shopFilters";
 import ShopList from "../components/ShopList";
+import ImportWizard from "../components/ImportWizard";
+import { exportShopsCsv, exportVisitsCsv } from "../lib/exportCsv";
 
 const VIENTIANE = [17.9757, 102.6331];
 
@@ -106,8 +108,6 @@ function FocusShop({ request, shop, markerRefs, clusterRef }) {
 export default function ShopMap() {
   const { user, role } = useAuth();
   const { shops, loading, error } = useShops(true);
-  const [days, setDays] = useState(7);
-  const recentVisits = useRecentVisits(days);
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [active, setActive] = useState(() => new Set());
   const [sort, setSort] = useState("name");
@@ -117,11 +117,13 @@ export default function ShopMap() {
   const [form, setForm] = useState(null);
   const [toast, setToast] = useState("");
   const users = useUsers(true);
+  const [days, setDays] = useState(7);
+  const recentVisits = useRecentVisits(days);
   const markerRefs = useRef(new Map());
   const clusterRef = useRef(null);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
-
+  const [showImport, setShowImport] = useState(false);
   const options = useMemo(
     () => ({
       areas: uniqueValues(shops, "area"),
@@ -147,11 +149,6 @@ export default function ShopMap() {
     setFilters(DEFAULT_FILTERS);
     setActive(new Set());
   };
-  const toggleNoGps = () =>
-    setFilters((prev) => ({
-      ...prev,
-      gps: prev.gps === "no" ? "all" : "no",
-    }));
   const focusOn = (id) => {
     setSelectedId(id);
     setFocusReq({ id, nonce: Date.now() });
@@ -203,7 +200,9 @@ export default function ShopMap() {
         onToggle={toggle}
         onClear={() => setActive(new Set())}
         noGpsOn={filters.gps === "no"}
-        onToggleNoGps={toggleNoGps}
+        onToggleNoGps={() =>
+          setFilters((f) => ({ ...f, gps: f.gps === "no" ? "all" : "no" }))
+        }
       />
 
       {error && (
@@ -226,7 +225,12 @@ export default function ShopMap() {
               maxZoom={19}
             />
             <FitBounds points={points} fitKey={fitKey} />
-            <FocusShop request={focusReq} shop={focusShop} markerRefs={markerRefs} clusterRef={clusterRef} />
+            <FocusShop
+              request={focusReq}
+              shop={focusShop}
+              markerRefs={markerRefs}
+              clusterRef={clusterRef}
+            />
             <MarkerClusterGroup
               ref={clusterRef}
               chunkedLoading
@@ -235,7 +239,11 @@ export default function ShopMap() {
               {onMap.map((s) => (
                 <Marker
                   key={s.id}
-                  ref={(m) => (m ? markerRefs.current.set(s.id, m) : markerRefs.current.delete(s.id))}
+                  ref={(m) =>
+                    m
+                      ? markerRefs.current.set(s.id, m)
+                      : markerRefs.current.delete(s.id)
+                  }
                   position={[s.lat, s.lng]}
                   icon={pinIcon(s.status || "wait", isDue(s))}
                   eventHandlers={{
@@ -293,7 +301,13 @@ export default function ShopMap() {
 
       {form && (form.type === "new" || formShop) && (
         <Modal
-          title={form.type === "new" ? "ເພີ່ມຮ້ານໃໝ່" : form.type === "edit" ? "แก้ไขร້ານ" : "ບັນທຶກການເຂົ້າຫາ"}
+          title={
+            form.type === "new"
+              ? "ເພີ່ມຮ້ານໃໝ່"
+              : form.type === "edit"
+                ? "แก้ไขร້ານ"
+                : "ບັນທຶກການເຂົ້າຫາ"
+          }
           onClose={() => setForm(null)}
         >
           {form.type === "visit" ? (
@@ -312,7 +326,10 @@ export default function ShopMap() {
               options={options}
               onDone={({ id, result }) => {
                 setForm(null);
-                showToast(result, form.type === "new" ? "ເພີ່ມຮ້ານແລ້ວ" : "ບັນທຶກການແກ້ໄຂແລ້ວ");
+                showToast(
+                  result,
+                  form.type === "new" ? "ເພີ່ມຮ້ານແລ້ວ" : "ບັນທຶກການແກ້ໄຂແລ້ວ",
+                );
                 if (form.type === "new") {
                   setDetailId(id);
                   focusOn(id);
@@ -322,7 +339,23 @@ export default function ShopMap() {
           )}
         </Modal>
       )}
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {showImport && (
+        <Modal
+          title="นำเข้าร้านจาก Excel / CSV"
+          onClose={() => setShowImport(false)}
+        >
+          <ImportWizard
+            shops={shops}
+            uid={user.uid}
+            onClose={() => setShowImport(false)}
+          />
+        </Modal>
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
 
       {role === "admin" && (
         <details className="devtools">
@@ -355,6 +388,26 @@ export default function ShopMap() {
             </button>
             {msg && <span className="muted devtools__msg">{msg}</span>}
           </div>
+                    <summary>เครื่องมือ Admin</summary>
+          {/* <div className="devtools__row"> */}
+            <button className="btn btn--ghost" onClick={() => setShowImport(true)}>
+              นำเข้า Excel / CSV
+            </button>
+            <button
+              className="btn btn--ghost"
+              disabled={Boolean(busy)}
+              onClick={() => run("exp1", async () => `ส่งออกร้าน ${exportShopsCsv(shops)} ร้านแล้ว`)}
+            >
+              ส่งออกร้าน (CSV)
+            </button>
+            <button
+              className="btn btn--ghost"
+              disabled={Boolean(busy)}
+              onClick={() => run("exp2", async () => `ส่งออกประวัติ ${await exportVisitsCsv(shops, users)} รายการแล้ว`)}
+            >
+              ส่งออกประวัติ (CSV)
+            </button>
+            {/* ปุ่มเพิ่ม/ลบร้านตัวอย่างเดิมต่อท้ายตรงนี้ */}
         </details>
       )}
     </div>
