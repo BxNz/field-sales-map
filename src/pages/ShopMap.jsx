@@ -28,9 +28,9 @@ import {
 import ShopList from "../components/ShopList";
 import ImportWizard from "../components/ImportWizard";
 import { exportShopsCsv, exportVisitsCsv } from "../lib/exportCsv";
+import SyncStatus from "../components/SyncStatus";
 
 const VIENTIANE = [17.9757, 102.6331];
-
 
 // ไอคอนหมุดสีตามสถานะ (สร้างครั้งเดียวต่อสถานะ/สถานะนัดเลยกำหนด)
 const iconCache = new Map();
@@ -45,7 +45,7 @@ function pinIcon(status, due) {
         iconSize: [26, 26],
         iconAnchor: [13, 13],
         popupAnchor: [0, -12],
-      })
+      }),
     );
   }
   return iconCache.get(key);
@@ -78,10 +78,10 @@ function ShopPopupPhoto({ shopId }) {
       .then((snapshot) => {
         const visits = snapshot.docs.map((visit) => visit.data());
         visits.sort(
-          (a, b) => (b.ts?.toMillis?.() ?? 0) - (a.ts?.toMillis?.() ?? 0)
+          (a, b) => (b.ts?.toMillis?.() ?? 0) - (a.ts?.toMillis?.() ?? 0),
         );
         const latestPhoto = visits
-          .flatMap((visit) => Array.isArray(visit.photos) ? visit.photos : [])
+          .flatMap((visit) => (Array.isArray(visit.photos) ? visit.photos : []))
           .find((path) => typeof path === "string" && path.length > 0);
         if (live) setPhoto(latestPhoto || "");
       })
@@ -98,8 +98,10 @@ function ShopPopupPhoto({ shopId }) {
     };
   }, [shopId]);
 
-  if (loading) return <small className="popup__photo-state">ກຳລັງໂຫລດຮູບ…</small>;
-  if (failed) return <small className="popup__photo-state">ໂຫລດຮູບບໍ່ສຳເລັດ</small>;
+  if (loading)
+    return <small className="popup__photo-state">ກຳລັງໂຫລດຮູບ…</small>;
+  if (failed)
+    return <small className="popup__photo-state">ໂຫລດຮູບບໍ່ສຳເລັດ</small>;
   if (!photo) return null;
   return (
     <div className="popup__photo">
@@ -114,12 +116,16 @@ function ShopPopup({ shop, active }) {
     <div className="popup">
       {active && <ShopPopupPhoto shopId={shop.id} />}
       <strong className="popup__name">{shop.name}</strong>
-      <span className="popup__status" style={{ background: st.color }}>{st.label}</span>
+      <span className="popup__status" style={{ background: st.color }}>
+        {st.label}
+      </span>
       {shop.apptDate && (
         <p className={isDue(shop) ? "popup__due" : ""}>นัด: {shop.apptDate}</p>
       )}
       {shop.phone && (
-        <p><a href={`tel:${shop.phone.replace(/\s/g, "")}`}>{shop.phone}</a></p>
+        <p>
+          <a href={`tel:${shop.phone.replace(/\s/g, "")}`}>{shop.phone}</a>
+        </p>
       )}
       {shop.address && <p>{shop.address}</p>}
       <a
@@ -157,7 +163,7 @@ function FocusShop({ request, shop, markerRefs, clusterRef }) {
 
 export default function ShopMap() {
   const { user, role } = useAuth();
-  const { shops, loading, error } = useShops(true);
+  const { shops, loading, error, pending } = useShops(true);
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [active, setActive] = useState(() => new Set());
   const [sort, setSort] = useState("name");
@@ -173,7 +179,9 @@ export default function ShopMap() {
   const users = useUsers(true);
   useEffect(() => {
     const run = () => {
-      flushPhotoQueue().catch((err) => console.warn("Could not flush queued photos.", err));
+      flushPhotoQueue().catch((err) =>
+        console.warn("Could not flush queued photos.", err),
+      );
     };
     run();
     window.addEventListener("online", run);
@@ -196,13 +204,13 @@ export default function ShopMap() {
       sales: uniqueValues(shops, "sales"),
       types: uniqueValues(shops, "type"),
     }),
-    [shops]
+    [shops],
   );
 
   // ตัวกรองชุดเดียวใช้ทั้งแผนที่และรายการ
   const filtered = useMemo(
     () => sortShops(applyFilters(shops, filters, active), sort),
-    [shops, filters, active, sort]
+    [shops, filters, active, sort],
   );
 
   const onMap = useMemo(() => filtered.filter(hasCoords), [filtered]);
@@ -224,11 +232,17 @@ export default function ShopMap() {
     setDetailId(shop.id);
     setMobilePanelOpen(true);
   };
-  const detailShop = detailId ? shops.find((s) => s.id === detailId) ?? null : null;
-  const formShop = form?.id ? shops.find((s) => s.id === form.id) ?? null : null;
+  const detailShop = detailId
+    ? (shops.find((s) => s.id === detailId) ?? null)
+    : null;
+  const formShop = form?.id
+    ? (shops.find((s) => s.id === form.id) ?? null)
+    : null;
 
   function showToast(result, text = "บันทึกแล้ว") {
-    setToast(result === "queued" ? "บันทึกในเครื่องแล้ว จะซิงก์เมื่อออนไลน์" : text);
+    setToast(
+      result === "queued" ? "บันทึกในเครื่องแล้ว จะซิงก์เมื่อออนไลน์" : text,
+    );
   }
 
   useEffect(() => {
@@ -258,6 +272,7 @@ export default function ShopMap() {
   }
   return (
     <div className="mappage">
+      <SyncStatus pendingShops={pending} />
       <div className="mobile-funnel">
         <button
           type="button"
@@ -317,6 +332,7 @@ export default function ShopMap() {
                 url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
                 attribution='Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community'
                 maxZoom={19}
+                crossOrigin
               />
             ) : (
               <TileLayer
@@ -324,6 +340,7 @@ export default function ShopMap() {
                 url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                 maxZoom={19}
+                crossOrigin
               />
             )}
             <FitBounds points={points} fitKey={fitKey} />
@@ -355,7 +372,8 @@ export default function ShopMap() {
                       setMobilePanelOpen(false);
                     },
                     popupopen: () => setPopupShopId(s.id),
-                    popupclose: () => setPopupShopId((id) => id === s.id ? null : id),
+                    popupclose: () =>
+                      setPopupShopId((id) => (id === s.id ? null : id)),
                   }}
                 >
                   <Popup>
@@ -382,8 +400,16 @@ export default function ShopMap() {
             aria-expanded={mobilePanelOpen}
             onClick={() => setMobilePanelOpen((open) => !open)}
           >
-            <span>{mobilePanelOpen ? "ຊ່ອນ" : detailShop ? "ເປີດລາຍລະອຽດ" : "ລາຍຊື່ຮ້ານ"}</span>
-            <span>{detailShop ? detailShop.name : `${filtered.length} ຮ້ານ`}</span>
+            <span>
+              {mobilePanelOpen
+                ? "ຊ່ອນ"
+                : detailShop
+                  ? "ເປີດລາຍລະອຽດ"
+                  : "ລາຍຊື່ຮ້ານ"}
+            </span>
+            <span>
+              {detailShop ? detailShop.name : `${filtered.length} ຮ້ານ`}
+            </span>
           </button>
           <ShopList
             hidden={Boolean(detailShop)}
@@ -423,7 +449,7 @@ export default function ShopMap() {
                 : "ບັນທຶກການເຂົ້າຫາ"
           }
           onClose={() => setForm(null)}
-          cardClassName={form.type === "visit" ? "modal__card--visit" : ""}
+          cardClassName="modal__card--form"
           bodyClassName={form.type === "visit" ? "modal__body--visit" : ""}
         >
           {form.type === "visit" ? (
@@ -504,26 +530,40 @@ export default function ShopMap() {
             </button>
             {msg && <span className="muted devtools__msg">{msg}</span>}
           </div>
-                    <summary>เครื่องมือ Admin</summary>
+          <summary>เครื่องมือ Admin</summary>
           {/* <div className="devtools__row"> */}
-            <button className="btn btn--ghost" onClick={() => setShowImport(true)}>
-              นำเข้า Excel / CSV
-            </button>
-            <button
-              className="btn btn--ghost"
-              disabled={Boolean(busy)}
-              onClick={() => run("exp1", async () => `ส่งออกร้าน ${exportShopsCsv(shops)} ร้านแล้ว`)}
-            >
-              ส่งออกร้าน (CSV)
-            </button>
-            <button
-              className="btn btn--ghost"
-              disabled={Boolean(busy)}
-              onClick={() => run("exp2", async () => `ส่งออกประวัติ ${await exportVisitsCsv(shops, users)} รายการแล้ว`)}
-            >
-              ส่งออกประวัติ (CSV)
-            </button>
-            {/* ปุ่มเพิ่ม/ลบร้านตัวอย่างเดิมต่อท้ายตรงนี้ */}
+          <button
+            className="btn btn--ghost"
+            onClick={() => setShowImport(true)}
+          >
+            นำเข้า Excel / CSV
+          </button>
+          <button
+            className="btn btn--ghost"
+            disabled={Boolean(busy)}
+            onClick={() =>
+              run(
+                "exp1",
+                async () => `ส่งออกร้าน ${exportShopsCsv(shops)} ร้านแล้ว`,
+              )
+            }
+          >
+            ส่งออกร้าน (CSV)
+          </button>
+          <button
+            className="btn btn--ghost"
+            disabled={Boolean(busy)}
+            onClick={() =>
+              run(
+                "exp2",
+                async () =>
+                  `ส่งออกประวัติ ${await exportVisitsCsv(shops, users)} รายการแล้ว`,
+              )
+            }
+          >
+            ส่งออกประวัติ (CSV)
+          </button>
+          {/* ปุ่มเพิ่ม/ลบร้านตัวอย่างเดิมต่อท้ายตรงนี้ */}
         </details>
       )}
     </div>

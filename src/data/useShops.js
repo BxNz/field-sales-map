@@ -7,6 +7,7 @@ export function useShops(enabled = true) {
   const [shops, setShops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [pending, setPending] = useState(0); // ร้านที่เขียนในเครื่องแล้วแต่ยังไม่ซิงก์ขึ้นเซิร์ฟเวอร์
 
   useEffect(() => {
     if (!enabled) return;
@@ -17,6 +18,7 @@ export function useShops(enabled = true) {
         // รอคำตอบจากเซิร์ฟเวอร์ ถ้าแคชในเครื่องยังว่าง
         if (snap.empty && snap.metadata.fromCache) return;
         setShops(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        setPending(snap.docs.filter((d) => d.metadata.hasPendingWrites).length);
         setError(null);
         setLoading(false);
       },
@@ -24,11 +26,11 @@ export function useShops(enabled = true) {
         console.error("โหลด shops ไม่สำเร็จ:", err.code, err.message);
         setError(err);
         setLoading(false);
-      }
+      },
     );
   }, [enabled]);
 
-  return { shops, loading, error };
+  return { shops, loading, error, pending };
 }
 
 export const hasCoords = (s) =>
