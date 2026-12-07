@@ -50,16 +50,16 @@ export default function PwaPrompt() {
     <div className="pwa" role="status">
       {needRefresh ? (
         <>
-          <span>มีเวอร์ชันใหม่ของแอป</span>
+          <span>ມີເວີລະໃໝ່ຂອງແອັັບ</span>
           <button className="btn" onClick={() => updateServiceWorker(true)}>อัปเดตตอนนี้</button>
         </>
       ) : offlineReady ? (
-        <span>พร้อมใช้งานออฟไลน์แล้ว</span>
+        <span>ພ້ອມໃຊ້ງານອອຟໄລນ์</span>
       ) : (
         <>
           {installEvt ? (
             <>
-              <span>ติดตั้งแอปไว้ที่หน้าจอโฮม เปิดได้เร็วและใช้ตอนสัญญาณหลุดได้</span>
+              <span>ຕິດຕັ້ງແອັບໄວ້ໃນເຄື່ອງ ເປີດໄດ້ໄວ ແລະ ໃຊ້ໄດ້ຕອນບໍ່ມີເນັດ</span>
               <button
                 className="btn"
                 onClick={async () => {
@@ -68,13 +68,13 @@ export default function PwaPrompt() {
                   setInstallEvt(null);
                 }}
               >
-                ติดตั้ง
+                ຕິດຕັ້ງແອັບ
               </button>
             </>
           ) : (
-            <span>iPhone/iPad: กดปุ่มแชร์ แล้วเลือก “เพิ่มลงในหน้าจอโฮม” เพื่อติดตั้งแอป</span>
+            <span>iPhone/iPad: ກົດປຸ່ມແຊ ແລ້ວເລືອກ “ເພີ່ມລົງຫນ້າຈໍໂຮມ” ເພື່ອຕິດຕັ້ງແອັບ</span>
           )}
-          <button className="btn btn--ghost" onClick={dismiss}>ไม่ต้องแสดงอีก</button>
+          <button className="btn btn--ghost" onClick={dismiss}>ບໍ່ຕ້ອງສະແດງອີກ</button>
         </>
       )}
     </div>
