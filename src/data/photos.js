@@ -128,7 +128,15 @@ export async function flushPhotoQueue() {
         await removePhoto(item.visitId);
         sent += 1;
       } catch (err) {
-        console.warn("Could not link the queued photo to its visit; it will be retried.", item.visitId, err);
+        if (err.code === "not-found") {
+          await removePhoto(item.visitId);
+        } else {
+          console.warn(
+            "ส่งรูปจากคิวไม่สำเร็จ จะลองใหม่รอบหน้า",
+            item.visitId,
+            err.code || err.message
+          );
+        }
       }
     }
   } catch (err) {

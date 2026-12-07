@@ -29,6 +29,7 @@ import ShopList from "../components/ShopList";
 import ImportWizard from "../components/ImportWizard";
 import { exportShopsCsv, exportVisitsCsv } from "../lib/exportCsv";
 import SyncStatus from "../components/SyncStatus";
+import DeleteShopConfirm from "../components/DeleteShopConfirm";
 
 const VIENTIANE = [17.9757, 102.6331];
 
@@ -434,6 +435,11 @@ export default function ShopMap() {
               onBack={() => setDetailId(null)}
               onVisit={() => setForm({ type: "visit", id: detailShop.id })}
               onEdit={() => setForm({ type: "edit", id: detailShop.id })}
+              onDelete={
+                role === "admin"
+                  ? () => setForm({ type: "delete", id: detailShop.id })
+                  : undefined
+              }
             />
           )}
         </div>
@@ -445,14 +451,27 @@ export default function ShopMap() {
             form.type === "new"
               ? "ເພີ່ມຮ້ານໃໝ່"
               : form.type === "edit"
-                ? "แก้ไขร້ານ"
-                : "ບັນທຶກການເຂົ້າຫາ"
+                ? "ແກ້ໄຂຮ້ານ"
+                : form.type === "delete"
+                  ? "ລືບຮ້ານ"
+                  : "ບັນທຶກການເຂົ້າຫາ"
           }
           onClose={() => setForm(null)}
           cardClassName="modal__card--form"
           bodyClassName={form.type === "visit" ? "modal__body--visit" : ""}
         >
-          {form.type === "visit" ? (
+          {form.type === "delete" ? (
+            <DeleteShopConfirm
+              shop={formShop}
+              onCancel={() => setForm(null)}
+              onDone={() => {
+                setForm(null);
+                setDetailId(null);
+                setSelectedId(null);
+                showToast("synced", "ລືບຮ້ານແລ້ວ");
+              }}
+            />
+          ) : form.type === "visit" ? (
             <VisitForm
               shop={formShop}
               uid={user.uid}
@@ -522,21 +541,20 @@ export default function ShopMap() {
                 run(
                   "del",
                   async () =>
-                    `ลบร້ານຕົວຢ່າງ ${await deleteSampleShops()} ຮ້ານແລ້ວ`,
+                    `ລືບຮ້ານຕົວຢ່າງ ${await deleteSampleShops()} ຮ້ານແລ້ວ`,
                 )
               }
             >
-              {busy === "del" ? "ກຳລັງลบ…" : "ลบร້ານຕົວຢ່າງທັງຫມົດ"}
+              {busy === "del" ? "ກຳລັງລືບ…" : "ລືບຮ້ານຕົວຢ່າງທັງຫມົດ"}
             </button>
             {msg && <span className="muted devtools__msg">{msg}</span>}
           </div>
-          <summary>เครื่องมือ Admin</summary>
           {/* <div className="devtools__row"> */}
           <button
             className="btn btn--ghost"
             onClick={() => setShowImport(true)}
           >
-            นำเข้า Excel / CSV
+            ນຳເຂົ້າ Excel / CSV
           </button>
           <button
             className="btn btn--ghost"
@@ -544,11 +562,11 @@ export default function ShopMap() {
             onClick={() =>
               run(
                 "exp1",
-                async () => `ส่งออกร้าน ${exportShopsCsv(shops)} ร้านแล้ว`,
+                async () => `Export ຂໍ້ມູນຮ້ານ ${exportShopsCsv(shops)} ຮ້ານແລ້ວ`,
               )
             }
           >
-            ส่งออกร้าน (CSV)
+            Export ຂໍ້ມູນຮ້ານ (CSV)
           </button>
           <button
             className="btn btn--ghost"
@@ -557,11 +575,11 @@ export default function ShopMap() {
               run(
                 "exp2",
                 async () =>
-                  `ส่งออกประวัติ ${await exportVisitsCsv(shops, users)} รายการแล้ว`,
+                  `Export ຂໍ້ມູນ ${await exportVisitsCsv(shops, users)} ລາຍການແລ້ວ`,
               )
             }
           >
-            ส่งออกประวัติ (CSV)
+            Export ຂໍ້ມູນການເຂົ້າຫາ (CSV)
           </button>
           {/* ปุ่มเพิ่ม/ลบร้านตัวอย่างเดิมต่อท้ายตรงนี้ */}
         </details>

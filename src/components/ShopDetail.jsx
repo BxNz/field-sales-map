@@ -15,14 +15,16 @@ function Chip({ status }) {
   return <span className="chip" style={{ background: st.color }}>{st.label}</span>;
 }
 
-export default function ShopDetail({ shop, users, onBack, onVisit, onEdit }) {
+export default function ShopDetail({ shop, users, onBack, onVisit, onEdit, onDelete }) {
   const { visits, loading } = useVisits(shop.id);
   const due = isDue(shop);
 
   return (
     <aside className="panel detail" aria-label="รายละเอียดร้าน">
       <div className="detail__head">
-        <button type="button" className="link" onClick={onBack}>← ລາຍການຮ້ານ</button>
+        <button type="button" className="link" onClick={onBack}>
+          ← ລາຍການຮ້ານ
+        </button>
       </div>
 
       <div className="detail__body">
@@ -30,13 +32,23 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit }) {
         <Chip status={shop.status} />
 
         <div className="detail__actions">
-          <button type="button" className="btn" onClick={onVisit}>บันทึกการเข้าหา</button>
-          <button type="button" className="btn btn--ghost" onClick={onEdit}>แก้ไขร้าน</button>
+          <button type="button" className="btn" onClick={onVisit}>
+            บันทึกการเข้าหา
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={onEdit}>
+            แก้ไขร้าน
+          </button>
         </div>
 
         <dl className="kv">
           <dt>ເບີໂທ</dt>
-          <dd>{shop.phone ? <a href={`tel:${shop.phone.replace(/\s/g, "")}`}>{shop.phone}</a> : "—"}</dd>
+          <dd>
+            {shop.phone ? (
+              <a href={`tel:${shop.phone.replace(/\s/g, "")}`}>{shop.phone}</a>
+            ) : (
+              "—"
+            )}
+          </dd>
           <dt>ທີ່ຢູ່</dt>
           <dd>{shop.address || "—"}</dd>
           <dt>ພື້ນທີ່ · ສະຖານະ</dt>
@@ -68,7 +80,9 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit }) {
 
         <h3 className="detail__h3">ປະວັດການ</h3>
         {loading && <p className="muted">ກຳລັງໂຫລດ…</p>}
-        {!loading && visits.length === 0 && <p className="muted">ຍັງບໍ່ມີປະວັດການ</p>}
+        {!loading && visits.length === 0 && (
+          <p className="muted">ຍັງບໍ່ມີປະວັດການ</p>
+        )}
         <ol className="history">
           {visits.map((v) => (
             <li key={v.id} className="hist">
@@ -77,15 +91,33 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit }) {
                 <span>{users[v.by] || "—"}</span>
               </div>
               <div className="hist__flow">
-                <Chip status={v.from} /> <span aria-label="เป็น">→</span> <Chip status={v.to} />
+                <Chip status={v.from} /> <span aria-label="เป็น">→</span>{" "}
+                <Chip status={v.to} />
               </div>
               {v.apptDate && <div className="hist__line">ນັດ {v.apptDate}</div>}
               {v.note && <p className="hist__note">{v.note}</p>}
-              <VisitPhotos paths={v.photos} pending={v.photoPending} uploadError={v.photoUploadError} />
-              {v.verified?.changed && <small className="hist__changed">ແກ້ຂໍ້ມູນຮ້ານຕອນເຂົ້າຫາ</small>}
+              <VisitPhotos
+                paths={v.photos}
+                pending={v.photoPending}
+                uploadError={v.photoUploadError}
+              />
+              {v.verified?.changed && (
+                <small className="hist__changed">ແກ້ຂໍ້ມູນຮ້ານຕອນເຂົ້າຫາ</small>
+              )}
             </li>
           ))}
         </ol>
+        {onDelete && (
+          <div className="detail__danger">
+            <button
+              type="button"
+              className="btn btn--danger"
+              onClick={onDelete}
+            >
+              ລືບຮ້ານນີ້
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   );
