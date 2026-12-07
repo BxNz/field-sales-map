@@ -99,7 +99,7 @@ export default function ShopForm({ shop, uid, options, onDone }) {
     try {
       const p = await getPosition();
       setPinFromOutside({ lat: p.lat, lng: p.lng });
-      setNote(`ใช้ตำแหน่งปัจจุบันแล้ว (คลาดเคลื่อนประมาณ ${p.accuracy} ม.)`);
+      setNote(`ໃຊ້ຕຳແໜ່ງປັດຈຸບັນແລ້ວ (ຄາດເຄື່ອນປະມານ ${p.accuracy} ແມັດ)`);
     } catch (err) {
       setNote(err.message);
     } finally {
@@ -110,7 +110,7 @@ export default function ShopForm({ shop, uid, options, onDone }) {
   function applyCoordText() {
     const p = parseCoord(coordText);
     if (!p) {
-      setNote("อ่านพิกัดไม่ได้ ใช้รูปแบบ 17.97, 102.63 หรือลิงก์ Google Maps แบบเต็มที่มี @lat,lng (ลิงก์สั้น maps.app.goo.gl อ่านไม่ได้)");
+      setNote("ອ່ານພິກັດບໍ່ໄດ້ ໃຫ້ໃຊ້ຮູບແບບ 17.97, 102.63 ຫຼື ລິ້ງ Google Maps ແບບເຕັມທີ່ມີ @lat,lng (ອ່ານລິ້ງສັ້ນ maps.app.goo.gl ບໍ່ໄດ້)");
       return;
     }
     setPinFromOutside(p);
@@ -138,8 +138,8 @@ export default function ShopForm({ shop, uid, options, onDone }) {
       console.error(err);
       setError(
         err.code === "permission-denied"
-          ? "ไม่มีสิทธิ์บันทึก ตรวจ Security Rules และสถานะบัญชี"
-          : `บันทึกไม่สำเร็จ: ${err.code || err.message}`
+          ? "ບໍ່ມີສິດບັນທຶກ ກະລຸນາກວດ Security Rules ແລະ ສະຖານະບັນຊີ"
+          : `ບັນທຶກບໍ່ສຳເລັດ: ${err.code || err.message}`
       );
       setBusy(false);
     }

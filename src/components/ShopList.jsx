@@ -50,7 +50,7 @@ export default function ShopList({
           placeholder="ຄົ້ນຫາ ຊື່ຮ້ານ / ເບີ / ທີ່ຢູ່ / ລະຫັດ"
           value={filters.q}
           onChange={(e) => set({ q: e.target.value })}
-          aria-label="ค้นหาร้าน"
+          aria-label="ຄົ້ນຫາຮ້ານ"
         />
 
         <details className="filters">

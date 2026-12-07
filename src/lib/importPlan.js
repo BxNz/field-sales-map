@@ -4,17 +4,17 @@ import { parseCoord } from "../lib/parseCoord";
 // ฟังก์ชันล้วน (ไม่แตะ Firebase) ทดสอบแยกได้
 
 export const FIELDS = [
-  { key: "code", label: "รหัสร้าน", hint: "ใช้จับคู่ตอนนำเข้าซ้ำ" },
-  { key: "name", label: "ชื่อร้าน", required: true },
-  { key: "phone", label: "เบอร์โทร" },
-  { key: "address", label: "ที่อยู่/บ้าน" },
-  { key: "area", label: "พื้นที่/เมือง" },
-  { key: "type", label: "ประเภทร้าน" },
-  { key: "sales", label: "สายขาย" },
-  { key: "coord", label: "พิกัด (lat,lng หรือลิงก์ Google Maps)" },
-  { key: "lat", label: "Latitude", exact: true },
-  { key: "lng", label: "Longitude", exact: true },
-  { key: "status", label: "สถานะ", hint: "ใช้กับร้านใหม่เท่านั้น" },
+  { key: "code", label: "ລະຫັດຮ້ານ", hint: "ໃຊ້ຈັບຄູ່ເວລານຳເຂົ້າຊ້ຳ" },
+  { key: "name", label: "ຊື່ຮ້ານ", required: true },
+  { key: "phone", label: "ເບີໂທ" },
+  { key: "address", label: "ທີ່ຢູ່/ບ້ານ" },
+  { key: "area", label: "ພື້ນທີ່/ເມືອງ" },
+  { key: "type", label: "ປະເພດຮ້ານ" },
+  { key: "sales", label: "ສາຍຂາຍ" },
+  { key: "coord", label: "ພິກັດ (lat,lng ຫຼື ລິ້ງ Google Maps)" },
+  { key: "lat", label: "ເສັ້ນຂະໜານ (Latitude)", exact: true },
+  { key: "lng", label: "ເສັ້ນແວງ (Longitude)", exact: true },
+  { key: "status", label: "ສະຖານະ", hint: "ໃຊ້ສະເພາະຮ້ານໃໝ່" },
 ];
 
 const ALIASES = {
@@ -22,10 +22,10 @@ const ALIASES = {
   name: ["ชื่อร้าน", "ชื่อ", "name", "shopname", "shop", "ຊື່ຮ້ານ"],
   phone: ["เบอร์โทร", "เบอร์", "โทร", "tel", "phone", "mobile", "ເບີ"],
   address: ["ที่อยู่", "บ้าน", "address", "ບ້ານ"],
-  area: ["พื้นที่", "เมือง", "area", "city", "district", "เขต"],
-  type: ["ประเภท", "type", "category"],
-  sales: ["สายขาย", "สาย", "sales", "route"],
-  coord: ["พิกัด", "coordinate", "location", "latlng"],
+  area: ["พื้นที่", "เมือง", "area", "city", "district", "เขต", "ພື້ນທີ່", "ເມືອງ"],
+  type: ["ประเภท", "type", "category", "ປະເພດຮ້ານ"],
+  sales: ["สายขาย", "สาย", "sales", "route", "ສາຍຂາຍ"],
+  coord: ["พิกัด", "coordinate", "location", "latlng", "ພິກັດ"],
   lat: ["latitude", "lat", "ละติจูด"],
   lng: ["longitude", "lng", "lon", "long", "ลองจิจูด"],
   status: ["สถานะ", "status", "ສະຖານະ"],

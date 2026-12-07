@@ -1,6 +1,6 @@
 // ย่อรูปก่อนอัปโหลด: ด้านยาวสุด 1280px, JPEG คุณภาพ 0.8 (ปกติเหลือ ~200–500 KB) และหมุนตาม EXIF
 export async function compressImage(file, max = 1280, quality = 0.8) {
-  if (!file.type.startsWith("image/")) throw new Error("ไฟล์ที่เลือกไม่ใช่รูปภาพ");
+  if (!file.type.startsWith("image/")) throw new Error("ໄຟລ໌ທີ່ເລືອກບໍ່ແມ່ນຮູບພາບ");
 
   let bmp;
   try {
@@ -15,7 +15,7 @@ export async function compressImage(file, max = 1280, quality = 0.8) {
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
-        reject(new Error("เปิดรูปไม่ได้"));
+        reject(new Error("ບໍ່ສາມາດເປີດຮູບໄດ້"));
       };
       img.src = url;
     });
@@ -31,6 +31,6 @@ export async function compressImage(file, max = 1280, quality = 0.8) {
   bmp.close?.();
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-  if (!blob) throw new Error("ย่อรูปไม่สำเร็จ");
+  if (!blob) throw new Error("ຫຍໍ້ຮູບບໍ່ສຳເລັດ");
   return blob;
 }

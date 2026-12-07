@@ -24,11 +24,11 @@ function Photo({ path }) {
     };
   }, [path, url]);
 
-  if (failed) return <small className="muted">โหลดรูปไม่ได้</small>;
+  if (failed) return <small className="muted">ໂຫຼດຮູບບໍ່ໄດ້</small>;
   if (!url) return <span className="hist__photo hist__photo--wait" />;
   return (
     <a href={url} target="_blank" rel="noreferrer">
-      <img className="hist__photo" src={url} alt="รูปหน้าร้าน" loading="lazy" />
+      <img className="hist__photo" src={url} alt="ຮູບໜ້າຮ້ານ" loading="lazy" />
     </a>
   );
 }
@@ -38,7 +38,7 @@ function CloudinaryPhoto({ photoRef }) {
   try {
     image = cloudinaryImage(cloudinaryPublicId(photoRef));
   } catch {
-    return <small className="muted">โหลดรูปไม่ได้: ตรวจการตั้งค่า Cloudinary</small>;
+    return <small className="muted">ໂຫຼດຮູບບໍ່ໄດ້: ກວດການຕັ້ງຄ່າ Cloudinary</small>;
   }
   const url = image.toURL();
   return (
@@ -58,9 +58,9 @@ export default function VisitPhotos({ paths = [], pending = false, uploadError =
           : <Photo key={p} path={p} />
       ))}
       {pending && paths.length === 0 && (
-        <small className="hist__pending">รูปรออัปโหลด (จะส่งให้เองเมื่อออนไลน์)</small>
+        <small className="hist__pending">ຮູບລໍຖ້າອັບໂຫຼດ (ຈະສົ່ງເອງເມື່ອອອນລາຍ)</small>
       )}
-      {uploadError && <small className="muted" role="alert">อัปโหลดรูปไม่สำเร็จ: {uploadError}</small>}
+      {uploadError && <small className="muted" role="alert">ອັບໂຫຼດຮູບບໍ່ສຳເລັດ: {uploadError}</small>}
     </div>
   );
 }

@@ -26,12 +26,12 @@ export default function SyncStatus({ pendingShops = 0 }) {
   if (online && pendingShops === 0 && photos === 0) return null;
 
   const parts = [];
-  if (pendingShops > 0) parts.push(`ร้านรอซิงก์ ${pendingShops}`);
-  if (photos > 0) parts.push(`รูปรอส่ง ${photos}`);
+  if (pendingShops > 0) parts.push(`ຮ້ານລໍຖ້າຊິງຄ໌ ${pendingShops}`);
+  if (photos > 0) parts.push(`ຮູບລໍຖ້າສົ່ງ ${photos}`);
 
   return (
     <div className={`syncbar ${online ? "syncbar--sync" : "syncbar--off"}`} role="status" aria-live="polite">
-      {online ? "กำลังซิงก์" : "ออฟไลน์ — ใช้งานต่อได้ ข้อมูลที่บันทึกจะซิงก์เมื่อมีสัญญาณ"}
+      {online ? "ກຳລັງຊິງຄ໌" : "ອອຟໄລນ໌ — ຍັງໃຊ້ງານຕໍ່ໄດ້ ຂໍ້ມູນຈະຊິງຄ໌ເມື່ອມີສັນຍານ"}
       {parts.length > 0 && ` · ${parts.join(" · ")}`}
     </div>
   );

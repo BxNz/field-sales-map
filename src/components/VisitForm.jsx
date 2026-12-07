@@ -41,7 +41,7 @@ export default function VisitForm({ shop, uid, onDone }) {
       const blob = await compressImage(f);
       setPhoto({ blob, url: URL.createObjectURL(blob) });
     } catch (err) {
-      setError(`ใช้รูปนี้ไม่ได้: ${err.message}`);
+      setError(`ໃຊ້ຮູບນີ້ບໍ່ໄດ້: ${err.message}`);
     }
   }
 
@@ -55,7 +55,7 @@ export default function VisitForm({ shop, uid, onDone }) {
     try {
       const p = await getPosition();
       setCoords({ lat: p.lat, lng: p.lng });
-      setGpsMsg(`บันทึกพิกัดแล้ว (คลาดเคลื่อนประมาณ ${p.accuracy} ม.)`);
+      setGpsMsg(`ບັນທຶກພິກັດແລ້ວ (ຄາດເຄື່ອນປະມານ ${p.accuracy} ແມັດ)`);
     } catch (err) {
       setGpsMsg(err.message);
     } finally {
@@ -65,12 +65,12 @@ export default function VisitForm({ shop, uid, onDone }) {
 
   function validate() {
     const when = new Date(ts);
-    if (!ts || Number.isNaN(when.getTime())) return "เลือกวันเวลาที่เข้าหา";
-    if (wantsAppt && !appt) return "สถานะนี้ต้องระบุวันนัด";
+    if (!ts || Number.isNaN(when.getTime())) return "ກະລຸນາເລືອກວັນ ແລະ ເວລາເຂົ້າພົບ";
+    if (wantsAppt && !appt) return "ສະຖານະນີ້ຕ້ອງລະບຸວັນນັດ";
     if (!name.trim() || !phone.trim() || !address.trim())
-      return "ชื่อร้าน เบอร์ติดต่อ และที่อยู่ ห้ามว่าง ตรวจและแก้ให้ตรงกับร้านจริง";
-    if (!confirmed) return "ติ๊กยืนยันว่าตรวจข้อมูลร้านกับร้านจริงแล้ว";
-    if (!photo) return "ถ่ายรูปหน้าร้านก่อนบันทึก";
+      return "ຊື່ຮ້ານ, ເບີໂທ ແລະ ທີ່ຢູ່ຫ້າມວ່າງ ກະລຸນາກວດ ແລະ ແກ້ໃຫ້ຖືກຕ້ອງ";
+    if (!confirmed) return "ກະລຸນາໝາຍຢືນຢັນວ່າໄດ້ກວດຂໍ້ມູນກັບຮ້ານຈິງແລ້ວ";
+    if (!photo) return "ກະລຸນາຖ່າຍຮູບໜ້າຮ້ານກ່ອນບັນທຶກ";
     return "";
   }
 
@@ -83,16 +83,16 @@ export default function VisitForm({ shop, uid, onDone }) {
     const visitId = newVisitId();
     try {
       // Queue only offline/transient Cloudinary failures; configuration and HTTP errors are shown.
-      setStage("กำลังอัปโหลดรูป…");
+      setStage("ກຳລັງອັບໂຫຼດຮູບ…");
       const path = await tryUploadNow(visitId, photo.blob);
       if (!path) await enqueuePhoto({ visitId, shopId: shop.id, blob: photo.blob });
-      setStage("กำลังบันทึก…");
+      setStage("ກຳລັງບັນທຶກ…");
       const result = await saveVisit({
         shop,
         uid,
         ts: new Date(ts),
         status,
-        apptDate: wantsAppt ? appt : "", // วันนัดมีค่าเฉพาะสถานะนัด (collected ล้างวันนัด)
+        apptDate: wantsAppt ? appt : "", // ວັນນັດມີຄ່າສະເພາະສະຖານະນັດ
         note: note.trim(),
         verified: { name: name.trim(), phone: phone.trim(), address: address.trim() },
         coords,
@@ -107,10 +107,10 @@ export default function VisitForm({ shop, uid, onDone }) {
       removePhoto(visitId).catch(() => {}); // บันทึกไม่สำเร็จ ไม่ปล่อยรูปค้างในคิว
       setError(
         err.code === "permission-denied"
-          ? "ไม่มีสิทธิ์บันทึก ตรวจ Security Rules และสถานะบัญชี"
+          ? "ບໍ່ມີສິດບັນທຶກ ກະລຸນາກວດກົດຄວາມປອດໄພ ແລະ ສະຖານະບັນຊີ"
           : err.message?.startsWith("Cloudinary")
-            ? `อัปโหลดรูปไม่สำเร็จ: ${err.message}`
-            : `บันทึกไม่สำเร็จ: ${err.code || err.message}`
+            ? `ອັບໂຫຼດຮູບບໍ່ສຳເລັດ: ${err.message}`
+            : `ບັນທຶກບໍ່ສຳເລັດ: ${err.code || err.message}`
       );
       setBusy(false);
       setStage("");
@@ -126,12 +126,12 @@ export default function VisitForm({ shop, uid, onDone }) {
         </p>
 
         <label>
-          <span className="req">วันเวลาที่เข้าหา</span>
+          <span className="req">ວັນເວລາເຂົ້າພົບ</span>
           <input className="field" type="datetime-local" value={ts} onChange={(e) => setTs(e.target.value)} />
         </label>
 
         <label>
-          <span className="req">สถานะหลังเข้าหา</span>
+          <span className="req">ສະຖານະຫຼັງເຂົ້າພົບ</span>
           <select className="field" value={status} onChange={(e) => setStatus(e.target.value)}>
             {STATUSES.map((s) => (
               <option key={s.key} value={s.key}>{s.label}</option>
@@ -140,70 +140,70 @@ export default function VisitForm({ shop, uid, onDone }) {
         </label>
         {nextKey && nextKey !== status && (
           <button type="button" className="btn btn--ghost" onClick={() => setStatus(nextKey)}>
-            ย้ายไปขั้นถัดไป: {statusOf(nextKey).label}
+            ໄປຂັ້ນຕໍ່ໄປ: {statusOf(nextKey).label}
           </button>
         )}
 
         {wantsAppt && (
           <label>
-            <span className="req">วันนัด</span>
+            <span className="req">ວັນນັດ</span>
             <input className="field" type="date" value={appt} onChange={(e) => setAppt(e.target.value)} />
           </label>
         )}
 
         <fieldset className="form__verify">
-          <legend>ตรวจข้อมูลร้านให้ตรงกับร้านจริง</legend>
+          <legend>ກວດສອບຂໍ້ມູນຮ້ານໃຫ້ຖືກຕ້ອງກັບຮ້ານຈິງ</legend>
           <label>
-            <span className="req">ชื่อร้าน</span>
+            <span className="req">ຊື່ຮ້ານ</span>
             <input className="field" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <label>
-            <span className="req">เบอร์ติดต่อ</span>
+            <span className="req">ເບີໂທຕິດຕໍ່</span>
             <input className="field" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </label>
           <label>
-            <span className="req">ที่อยู่</span>
+            <span className="req">ທີ່ຢູ່</span>
             <input className="field" value={address} onChange={(e) => setAddress(e.target.value)} />
           </label>
           <label className="check">
             <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-            ฉันตรวจข้อมูลข้างต้นกับร้านจริงแล้ว
+            ຂ້ອຍໄດ້ກວດສອບຂໍ້ມູນຂ້າງເທິງກັບຮ້ານຈິງແລ້ວ
           </label>
         </fieldset>
 
         <fieldset className="form__photo">
-          <legend><span className="req">รูปหน้าร้าน</span></legend>
+          <legend><span className="req">ຮູບໜ້າຮ້ານ</span></legend>
           {photo ? (
-            <img className="photo-prev" src={photo.url} alt="ตัวอย่างรูปหน้าร้าน" />
+            <img className="photo-prev" src={photo.url} alt="ຕົວຢ່າງຮູບໜ້າຮ້ານ" />
           ) : (
-            <p className="muted form__hint">ยังไม่ได้ถ่ายรูป</p>
+            <p className="muted form__hint">ຍັງບໍ່ໄດ້ຖ່າຍຮູບ</p>
           )}
           <div className="form__row">
             <label className="btn btn--ghost wizard__file">
-              {photo ? "ถ่ายใหม่" : "ถ่ายรูป"}
+              {photo ? "ຖ່າຍຮູບໃໝ່" : "ຖ່າຍຮູບ"}
               <input type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
             </label>
             <label className="btn btn--ghost wizard__file">
-              เลือกจากเครื่อง
+              ເລືອກຈາກເຄື່ອງ
               <input type="file" accept="image/*" hidden onChange={onPhoto} />
             </label>
           </div>
         </fieldset>
 
         <label>
-          โน้ต
+          ໝາຍເຫດ
           <textarea className="field" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
 
         <div className="form__gps">
           <button type="button" className="btn btn--ghost" onClick={useMyLocation} disabled={gpsBusy}>
-            {gpsBusy ? "กำลังหาตำแหน่ง…" : coords ? "หาตำแหน่งใหม่" : "บันทึกพิกัดตอนเข้าหา (ไม่บังคับ)"}
+            {gpsBusy ? "ກຳລັງຄົ້ນຫາຕຳແໜ່ງ…" : coords ? "ຄົ້ນຫາຕຳແໜ່ງໃໝ່" : "ບັນທຶກພິກັດເວລາເຂົ້າພົບ (ບໍ່ບັງຄັບ)"}
           </button>
           {gpsMsg && <p className="muted form__hint" role="status">{gpsMsg}</p>}
           {coords && !hasCoords(shop) && (
             <label className="check">
               <input type="checkbox" checked={setShopPin} onChange={(e) => setSetShopPin(e.target.checked)} />
-              ใช้พิกัดนี้เป็นพิกัดของร้านด้วย (ร้านนี้ยังไม่มีพิกัด)
+              ໃຊ້ພິກັດນີ້ເປັນພິກັດຂອງຮ້ານ (ຮ້ານນີ້ຍັງບໍ່ມີພິກັດ)
             </label>
           )}
         </div>
@@ -212,7 +212,7 @@ export default function VisitForm({ shop, uid, onDone }) {
       <div className="form__footer">
         {error && <p className="alert alert--error" role="alert">{error}</p>}
         <button className="btn" type="submit" disabled={busy}>
-          {busy ? stage || "กำลังบันทึก…" : "บันทึกการเข้าหา"}
+          {busy ? stage || "ກຳລັງບັນທຶກ…" : "ບັນທຶກການເຂົ້າພົບ"}
         </button>
       </div>
     </form>

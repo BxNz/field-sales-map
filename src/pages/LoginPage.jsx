@@ -4,11 +4,11 @@ import { useAuth } from "../auth/AuthContext";
 import { isFirebaseConfigured } from "../lib/firebase";
 
 const ERRORS = {
-  "auth/invalid-credential": "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
-  "auth/invalid-email": "รูปแบบอีเมลไม่ถูกต้อง",
-  "auth/user-disabled": "บัญชีนี้ถูกระงับ ติดต่อผู้ดูแลระบบ",
-  "auth/too-many-requests": "ลองผิดหลายครั้งเกินไป รอสักครู่แล้วลองใหม่",
-  "auth/network-request-failed": "เชื่อมต่ออินเทอร์เน็ตไม่ได้ ตรวจสัญญาณแล้วลองอีกครั้ง",
+  "auth/invalid-credential": "ອີເມວ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ",
+  "auth/invalid-email": "ຮູບແບບອີເມວບໍ່ຖືກຕ້ອງ",
+  "auth/user-disabled": "ບັນຊີນີ້ຖືກລະງັບ ກະລຸນາຕິດຕໍ່ຜູ້ດູແລລະບົບ",
+  "auth/too-many-requests": "ພະຍາຍາມຫຼາຍຄັ້ງເກີນໄປ ກະລຸນາລໍຖ້າຈັກໜ້ອຍ ແລ້ວລອງໃໝ່",
+  "auth/network-request-failed": "ບໍ່ສາມາດເຊື່ອມຕໍ່ອິນເຕີເນັດ ກະລຸນາກວດສັນຍານ ແລ້ວລອງອີກຄັ້ງ",
 };
 
 export default function LoginPage() {
@@ -34,7 +34,7 @@ export default function LoginPage() {
       await login(email, password);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(ERRORS[err.code] || "เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง");
+      setError(ERRORS[err.code] || "ເຂົ້າລະບົບບໍ່ສຳເລັດ ກະລຸນາລອງອີກຄັ້ງ");
     } finally {
       setBusy(false);
     }
@@ -44,14 +44,14 @@ export default function LoginPage() {
     setError("");
     setInfo("");
     if (!email.trim()) {
-      setError("กรอกอีเมลก่อน แล้วกดลืมรหัสผ่านอีกครั้ง");
+      setError("ກະລຸນາປ້ອນອີເມວກ່ອນ ແລ້ວກົດລືມລະຫັດຜ່ານອີກຄັ້ງ");
       return;
     }
     try {
       await resetPassword(email);
-      setInfo("ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่อีเมลแล้ว");
+      setInfo("ສົ່ງລິ້ງຕັ້ງລະຫັດຜ່ານໃໝ່ໄປທີ່ອີເມວແລ້ວ");
     } catch (err) {
-      setError(ERRORS[err.code] || "ส่งอีเมลไม่สำเร็จ ลองอีกครั้ง");
+      setError(ERRORS[err.code] || "ສົ່ງອີເມວບໍ່ສຳເລັດ ກະລຸນາລອງອີກຄັ້ງ");
     }
   }
 
@@ -92,8 +92,8 @@ export default function LoginPage() {
 
           {!isFirebaseConfigured && (
             <p className="alert alert--warn" role="alert">
-              ยังไม่ได้ตั้งค่า Firebase — คัดลอก <code>.env.example</code> เป็น{" "}
-              <code>.env.local</code> แล้วใส่ค่าจาก Firebase Console
+              ຍັງບໍ່ໄດ້ຕັ້ງຄ່າ Firebase — ຄັດລອກ <code>.env.example</code> ເປັນ{" "}
+              <code>.env.local</code> ແລ້ວໃສ່ຄ່າຈາກ Firebase Console
             </p>
           )}
 

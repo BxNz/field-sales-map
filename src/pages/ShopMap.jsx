@@ -121,7 +121,7 @@ function ShopPopup({ shop, active }) {
         {st.label}
       </span>
       {shop.apptDate && (
-        <p className={isDue(shop) ? "popup__due" : ""}>นัด: {shop.apptDate}</p>
+        <p className={isDue(shop) ? "popup__due" : ""}>ນັດ: {shop.apptDate}</p>
       )}
       {shop.phone && (
         <p>
@@ -240,9 +240,9 @@ export default function ShopMap() {
     ? (shops.find((s) => s.id === form.id) ?? null)
     : null;
 
-  function showToast(result, text = "บันทึกแล้ว") {
+  function showToast(result, text = "ບັນທຶກແລ້ວ") {
     setToast(
-      result === "queued" ? "บันทึกในเครื่องแล้ว จะซิงก์เมื่อออนไลน์" : text,
+      result === "queued" ? "ບັນທຶກໃນເຄື່ອງແລ້ວ ຈະຊິງຄ໌ເມື່ອອອນລາຍ" : text,
     );
   }
 
@@ -266,7 +266,7 @@ export default function ShopMap() {
       setMsg(await fn());
     } catch (err) {
       console.error(err);
-      setMsg(`ไม่สำเร็จ: ${err.code || err.message}`);
+      setMsg(`ບໍ່ສຳເລັດ: ${err.code || err.message}`);
     } finally {
       setBusy("");
     }
@@ -390,7 +390,7 @@ export default function ShopMap() {
             <div className="mapbox__overlay mapbox__overlay--empty">
               ຍັງບໍ່ຮ້ານຄ້າໃນລະບົບ
               {role === "admin" &&
-                " — กด “เพิ่มร้านตัวอย่าง” ด้านล่างเพื่อทดสอบแผนที่"}
+                " — ກົດ “ເພີ່ມຮ້ານຕົວຢ່າງ” ດ້ານລຸ່ມເພື່ອທົດສອບແຜນທີ່"}
             </div>
           )}
         </div>
@@ -502,7 +502,7 @@ export default function ShopMap() {
       )}
       {showImport && (
         <Modal
-          title="นำเข้าร้านจาก Excel / CSV"
+          title="ນຳເຂົ້າຮ້ານຈາກ Excel / CSV"
           onClose={() => setShowImport(false)}
         >
           <ImportWizard

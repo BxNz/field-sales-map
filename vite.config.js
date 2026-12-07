@@ -10,10 +10,10 @@ export default defineConfig({
       registerType: "prompt",
       includeAssets: ["favicon.svg", "icons/apple-touch-icon.png"],
       manifest: {
-        name: "บันทึกการเข้าหาร้านค้า",
-        short_name: "เข้าหาร้านค้า",
+        name: "ບັນທຶກການເຂົ້າຫາຮ້ານ",
+        short_name: "ເຂົ້າຫາຮ້ານ",
         description:
-          "บันทึกการเข้าหาร้านค้าภาคสนามบนแผนที่ ใช้งานได้แม้สัญญาณหลุด",
+          "ບັນທຶກການເຂົ້າຫາຮ້ານ ໃນພາກສະຫນາມຢຸ່ເທິງແຜນທີ່  ໃຊ້ໄດ້ເເມ້ວ່າບໍ່ມີສັນຍານອິນເຕີເນັດ",
         lang: "th",
         start_url: "/",
         scope: "/",

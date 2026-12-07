@@ -29,7 +29,7 @@ export default function DeleteShopConfirm({ shop, onCancel, onDone }) {
       console.error(err);
       setError(
         err.code === "permission-denied"
-          ? "ບໍ່ມີສິດໃຫ້ລືບ (ຕ້ອງเป็น Admin) ກວດສອບ Security Rules"
+          ? "ບໍ່ມີສິດລຶບ (ຕ້ອງເປັນ Admin) ກະລຸນາກວດ Security Rules"
           : `ລືບບໍ່ສຳເລັດ: ${err.code || err.message}`
       );
       setBusy(false);

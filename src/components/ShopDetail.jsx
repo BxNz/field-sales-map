@@ -20,7 +20,7 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit, onDel
   const due = isDue(shop);
 
   return (
-    <aside className="panel detail" aria-label="รายละเอียดร้าน">
+    <aside className="panel detail" aria-label="ລາຍລະອຽດຮ້ານ">
       <div className="detail__head">
         <button type="button" className="link" onClick={onBack}>
           ← ລາຍການຮ້ານ
@@ -33,10 +33,10 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit, onDel
 
         <div className="detail__actions">
           <button type="button" className="btn" onClick={onVisit}>
-            บันทึกการเข้าหา
+            ບັນທຶກເຂົ້າຫາ
           </button>
           <button type="button" className="btn btn--ghost" onClick={onEdit}>
-            แก้ไขร้าน
+            ແກ້ໄຂຮ້ານ
           </button>
         </div>
 
@@ -69,7 +69,7 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit, onDel
                 </a>
               </>
             ) : (
-              "ยังไม่มีพิกัด (กด “แก้ไขร้าน” เพื่อปักหมุด)"
+              "ຍັງບໍ່ມີພິກັດ (ກົດ “ແກ້ໄຂຮ້ານ” ເພື່ອປັກໝຸດ)"
             )}
           </dd>
           <dt>ມື້ນັດ</dt>
@@ -91,7 +91,7 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit, onDel
                 <span>{users[v.by] || "—"}</span>
               </div>
               <div className="hist__flow">
-                <Chip status={v.from} /> <span aria-label="เป็น">→</span>{" "}
+                <Chip status={v.from} /> <span aria-label="ເປັນ">→</span>{" "}
                 <Chip status={v.to} />
               </div>
               {v.apptDate && <div className="hist__line">ນັດ {v.apptDate}</div>}

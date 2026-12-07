@@ -4,7 +4,7 @@ import { round6 } from "./parseCoord";
 export function getPosition() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error("เครื่องนี้ไม่รองรับการหาตำแหน่ง"));
+      reject(new Error("ອຸປະກອນນີ້ບໍ່ຮອງຮັບການຄົ້ນຫາຕຳແໜ່ງ"));
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -17,10 +17,10 @@ export function getPosition() {
       (err) => {
         const msg =
           err.code === 1
-            ? "ไม่ได้อนุญาตให้เข้าถึงตำแหน่ง เปิดสิทธิ์ตำแหน่งของเบราว์เซอร์แล้วลองใหม่"
+            ? "ບໍ່ໄດ້ອະນຸຍາດໃຫ້ເຂົ້າເຖິງຕຳແໜ່ງ ກະລຸນາເປີດສິດການເຂົ້າເຖິງຕຳແໜ່ງໃນເບຣາວເຊີ ແລ້ວລອງໃໝ່"
             : err.code === 3
-            ? "หาตำแหน่งไม่ทันเวลา ลองใหม่ในที่โล่ง"
-            : "หาตำแหน่งไม่สำเร็จ";
+            ? "ຄົ້ນຫາຕຳແໜ່ງບໍ່ທັນເວລາ ກະລຸນາລອງໃໝ່ໃນບ່ອນໂລ່ງ"
+            : "ຄົ້ນຫາຕຳແໜ່ງບໍ່ສຳເລັດ";
         reject(new Error(msg));
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }

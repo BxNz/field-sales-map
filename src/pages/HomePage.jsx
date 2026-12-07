@@ -27,10 +27,10 @@ export default function HomePage() {
           <div className="notice">
             <h2>ບັນຊີນີ້ຍັງບໍ່ໄດ້ຮັບສິດໃຊ້ງານ</h2>
             <p>
-              ໃຫ້ຜູ້ດຳເນີນລະບົບເພີ່ມເອກະສານ <code>users/{user.uid}</code> ໃນ
-              Firestore พร้อมฟິວດ <code>name</code>, <code>role</code> (
+              ກະລຸນາໃຫ້ຜູ້ດູແລລະບົບເພີ່ມເອກະສານ <code>users/{user.uid}</code> ໃນ
+              Firestore ພ້ອມຟິວ <code>name</code>, <code>role</code> (
               <code>admin</code> ຫຼື <code>sales</code>) ແລະ{" "}
-              <code>active</code> = true ໄດ້ແລ້ວຫມານນี้ຈະອັບເດດຕົວເອງ
+              <code>active</code> = true ໜ້ານີ້ຈະອັບເດດເອງ
             </p>
           </div>
         </main>
@@ -39,7 +39,7 @@ export default function HomePage() {
           <div className="notice">
             <h2>ບັນຊີນີ້ຖືກປິດສິດໃຊ້ງານ</h2>
             <p>
-              ຟິວດ <code>active</code> ຂອງເອກະສານຜູ້ໃຊ້ຕ້ອງເປັນ true  ຕິດຕາມຜູ້ດຳເນີນລະບົບເພີ່ມເອກະສານ <code>users/{user.uid}</code> ໃນ Firestore ກ່ອນ
+              ຟິວ <code>active</code> ຂອງເອກະສານຜູ້ໃຊ້ຕ້ອງເປັນ true ກະລຸນາຕິດຕໍ່ຜູ້ດູແລລະບົບໃຫ້ເພີ່ມສິດໃນເອກະສານ <code>users/{user.uid}</code> ໃນ Firestore
             </p>
           </div>
         </main>

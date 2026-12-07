@@ -3,14 +3,14 @@ import { STATUSES } from "../lib/statuses";
 // แถบสรุปสถานะ: นับจำนวนร้านแต่ละสถานะ กดเพื่อกรอง (เลือกได้หลายสถานะ)
 export default function StatusBar({ counts, total, active, onToggle, onClear }) {
   return (
-    <div className="statusbar" role="group" aria-label="กรองตามสถานะ">
+    <div className="statusbar" role="group" aria-label="ກັ່ນຕອງຕາມສະຖານະ">
       <button
         type="button"
         className={`schip schip--all ${active.size === 0 ? "is-on" : ""}`}
         onClick={onClear}
       >
         <strong>{total}</strong>
-        <span>ทั้งหมด</span>
+        <span>ທັງໝົດ</span>
       </button>
       {STATUSES.map((s) => (
         <button

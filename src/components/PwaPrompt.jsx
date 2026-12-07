@@ -51,10 +51,10 @@ export default function PwaPrompt() {
       {needRefresh ? (
         <>
           <span>ມີເວີລະໃໝ່ຂອງແອັັບ</span>
-          <button className="btn" onClick={() => updateServiceWorker(true)}>อัปเดตตอนนี้</button>
+          <button className="btn" onClick={() => updateServiceWorker(true)}>ອັບເດດດຽວນີ້</button>
         </>
       ) : offlineReady ? (
-        <span>ພ້ອມໃຊ້ງານອອຟໄລນ์</span>
+        <span>ພ້ອມໃຊ້ງານອອຟໄລນ໌</span>
       ) : (
         <>
           {installEvt ? (

@@ -9,7 +9,7 @@ function Delta({ v, flip = false }) {
   if (!v) return null;
   const up = v > 0;
   return (
-    <span className={`delta ${up ? "delta--up" : "delta--down"} ${flip ? "delta--flip" : ""}`} aria-label={`${up ? "เพิ่มขึ้น" : "ลดลง"} ${Math.abs(v)}`}>
+    <span className={`delta ${up ? "delta--up" : "delta--down"} ${flip ? "delta--flip" : ""}`} aria-label={`${up ? "ເພີ່ມຂຶ້ນ" : "ຫຼຸດລົງ"} ${Math.abs(v)}`}>
       {up ? "▲" : "▼"}{Math.abs(v)}
     </span>
   );

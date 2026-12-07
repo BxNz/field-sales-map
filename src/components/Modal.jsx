@@ -13,7 +13,7 @@ export default function Modal({ title, onClose, children, cardClassName = "", bo
       <div className={`modal__card ${cardClassName}`.trim()}>
         <header className="modal__head">
           <h2>{title}</h2>
-          <button type="button" className="btn btn--ghost" onClick={onClose} aria-label="ปิด">
+          <button type="button" className="btn btn--ghost" onClick={onClose} aria-label="ປິດ">
             ✕
           </button>
         </header>

@@ -28,7 +28,7 @@ export default function ImportWizard({ shops, uid, onClose }) {
     if (!f) return;
     setError("");
     if (f.size > MAX_BYTES) {
-      setError("ไฟล์ใหญ่เกิน 10 MB");
+      setError("ໄຟລ໌ໃຫຍ່ເກີນ 10 MB");
       return;
     }
     setBusy(true);
@@ -42,12 +42,12 @@ export default function ImportWizard({ shops, uid, onClose }) {
         wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
       }
       const ws = wb.Sheets[wb.SheetNames[0]];
-      if (!ws) throw new Error("ไม่พบชีตในไฟล์");
+      if (!ws) throw new Error("ບໍ່ພົບຊີດໃນໄຟລ໌");
       // raw:false = อ่านค่าตามที่แสดงใน Excel (เป็นข้อความ) ไม่แปลงเบอร์เป็นตัวเลข
       const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "" });
-      if (aoa.length < 2) throw new Error("ไฟล์ไม่มีข้อมูล (ต้องมีหัวคอลัมน์และอย่างน้อย 1 แถว)");
-      if (aoa.length - 1 > MAX_ROWS) throw new Error(`ไฟล์มีเกิน ${MAX_ROWS} แถว`);
-      const hs = aoa[0].map((h, i) => String(h ?? "").trim() || `(คอลัมน์ ${i + 1})`);
+      if (aoa.length < 2) throw new Error("ໄຟລ໌ບໍ່ມີຂໍ້ມູນ (ຕ້ອງມີຫົວຄໍລຳ ແລະ ຢ່າງໜ້ອຍ 1 ແຖວ)");
+      if (aoa.length - 1 > MAX_ROWS) throw new Error(`ໄຟລ໌ມີເກີນ ${MAX_ROWS} ແຖວ`);
+      const hs = aoa[0].map((h, i) => String(h ?? "").trim() || `(ຄໍລຳ ${i + 1})`);
       setFile(f);
       setHeaders(hs);
       setRows(aoa.slice(1));
@@ -55,7 +55,7 @@ export default function ImportWizard({ shops, uid, onClose }) {
       setStep("map");
     } catch (err) {
       console.error(err);
-      setError(`อ่านไฟล์ไม่สำเร็จ: ${err.message}`);
+      setError(`ອ່ານໄຟລ໌ບໍ່ສຳເລັດ: ${err.message}`);
     } finally {
       setBusy(false);
       e.target.value = "";
@@ -64,7 +64,7 @@ export default function ImportWizard({ shops, uid, onClose }) {
 
   async function start(chunks) {
     if (!navigator.onLine) {
-      setError("ต้องออนไลน์ก่อนนำเข้า");
+      setError("ຕ້ອງອອນລາຍກ່ອນນຳເຂົ້າ");
       return;
     }
     setError("");
@@ -92,19 +92,19 @@ export default function ImportWizard({ shops, uid, onClose }) {
       {step === "pick" && (
         <div className="form">
           <p className="muted">
-            เลือกไฟล์ .xlsx / .xls / .csv ระบบอ่านชีตแรก และใช้แถวแรกเป็นหัวคอลัมน์
+            ເລືອກໄຟລ໌ .xlsx / .xls / .csv ລະບົບຈະອ່ານຊີດທຳອິດ ແລະ ໃຊ້ແຖວທຳອິດເປັນຫົວຄໍລຳ
           </p>
           <label className="btn wizard__file">
-            {busy ? "กำลังอ่านไฟล์…" : "เลือกไฟล์"}
+            {busy ? "ກຳລັງອ່ານໄຟລ໌…" : "ເລືອກໄຟລ໌"}
             <input type="file" accept=".xlsx,.xls,.csv" onChange={onFile} disabled={busy} hidden />
           </label>
           <button type="button" className="link" onClick={downloadImportTemplate}>
-            ดาวน์โหลดไฟล์แม่แบบ (.csv)
+            ດາວໂຫຼດໄຟລ໌ແມ່ແບບ (.csv)
           </button>
           <ul className="wizard__rules">
-            <li>บังคับเฉพาะ “ชื่อร้าน” แถวที่ชื่อว่างจะถูกข้าม</li>
-            <li>นำเข้าซ้ำ: ร้านที่ “รหัสร้าน” ตรงกัน จะอัปเดตเฉพาะข้อมูลพื้นฐาน ไม่แตะสถานะ วันนัด และประวัติ</li>
-            <li>ช่องที่ว่างในไฟล์ จะไม่ลบข้อมูลเดิมของร้านที่มีอยู่</li>
+            <li>ບັງຄັບສະເພາະ “ຊື່ຮ້ານ” ແຖວທີ່ບໍ່ມີຊື່ຈະຖືກຂ້າມ</li>
+            <li>ນຳເຂົ້າຊ້ຳ: ຮ້ານທີ່ “ລະຫັດຮ້ານ” ກົງກັນ ຈະອັບເດດສະເພາະຂໍ້ມູນພື້ນຖານ ບໍ່ປ່ຽນສະຖານະ, ວັນນັດ ແລະ ປະຫວັດ</li>
+            <li>ຊ່ອງວ່າງໃນໄຟລ໌ຈະບໍ່ລຶບຂໍ້ມູນເກົ່າຂອງຮ້ານ</li>
           </ul>
         </div>
       )}
@@ -112,7 +112,7 @@ export default function ImportWizard({ shops, uid, onClose }) {
       {step === "map" && (
         <div className="form">
           <p className="muted">
-            ไฟล์ <strong>{file?.name}</strong> · {rows.length} แถว · เลือกว่าคอลัมน์ไหนคือข้อมูลอะไร
+            ໄຟລ໌ <strong>{file?.name}</strong> · {rows.length} ແຖວ · ເລືອກວ່າແຕ່ລະຄໍລຳແມ່ນຂໍ້ມູນຫຍັງ
           </p>
           {FIELDS.map((f) => (
             <label key={f.key} className="wizard__map">
@@ -121,19 +121,19 @@ export default function ImportWizard({ shops, uid, onClose }) {
                 {f.hint && <small> ({f.hint})</small>}
               </span>
               <select className="field" value={mapping[f.key] ?? -1} onChange={(e) => set(f.key, e.target.value)}>
-                <option value={-1}>— ไม่นำเข้า —</option>
+                <option value={-1}>— ບໍ່ນຳເຂົ້າ —</option>
                 {headers.map((h, i) => (
                   <option key={i} value={i}>{h}</option>
                 ))}
               </select>
-              {sample(f.key) && <small className="wizard__sample">ตัวอย่าง: {sample(f.key)}</small>}
+              {sample(f.key) && <small className="wizard__sample">ຕົວຢ່າງ: {sample(f.key)}</small>}
             </label>
           ))}
-          {!canPreview && <p className="alert alert--warn">ต้องเลือกคอลัมน์ “ชื่อร้าน”</p>}
+          {!canPreview && <p className="alert alert--warn">ຕ້ອງເລືອກຄໍລຳ “ຊື່ຮ້ານ”</p>}
           <div className="form__row">
-            <button type="button" className="btn btn--ghost" onClick={() => setStep("pick")}>ย้อนกลับ</button>
+            <button type="button" className="btn btn--ghost" onClick={() => setStep("pick")}>ກັບຄືນ</button>
             <button type="button" className="btn" disabled={!canPreview} onClick={() => setStep("preview")}>
-              ตรวจก่อนนำเข้า
+              ກວດສອບກ່ອນນຳເຂົ້າ
             </button>
           </div>
         </div>
@@ -142,44 +142,44 @@ export default function ImportWizard({ shops, uid, onClose }) {
       {step === "preview" && r && (
         <div className="form">
           <dl className="kv wizard__sum">
-            <dt>จะเพิ่มร้านใหม่</dt><dd><strong>{r.create}</strong></dd>
-            <dt>จะอัปเดต (รหัสตรงกัน)</dt><dd><strong>{r.update}</strong></dd>
-            <dt>ข้าม (ชื่อว่าง)</dt><dd className={r.skipped.length ? "is-due" : ""}>{r.skipped.length}</dd>
-            <dt>พิกัดผิดรูปแบบ</dt><dd className={r.badCoords.length ? "is-due" : ""}>{r.badCoords.length}</dd>
-            <dt>สถานะไม่ตรง → รอติดต่อ</dt><dd>{r.statusUnmatched.length}</dd>
-            <dt>รหัสซ้ำในไฟล์</dt><dd>{r.dupInFile}</dd>
-            <dt>แถวว่าง</dt><dd>{r.blank}</dd>
+            <dt>ຈະເພີ່ມຮ້ານໃໝ່</dt><dd><strong>{r.create}</strong></dd>
+            <dt>ຈະອັບເດດ (ລະຫັດກົງກັນ)</dt><dd><strong>{r.update}</strong></dd>
+            <dt>ຂ້າມ (ບໍ່ມີຊື່)</dt><dd className={r.skipped.length ? "is-due" : ""}>{r.skipped.length}</dd>
+            <dt>ຮູບແບບພິກັດບໍ່ຖືກຕ້ອງ</dt><dd className={r.badCoords.length ? "is-due" : ""}>{r.badCoords.length}</dd>
+            <dt>ສະຖານະບໍ່ກົງ → ລໍຖ້າຕິດຕໍ່</dt><dd>{r.statusUnmatched.length}</dd>
+            <dt>ລະຫັດຊ້ຳໃນໄຟລ໌</dt><dd>{r.dupInFile}</dd>
+            <dt>ແຖວວ່າງ</dt><dd>{r.blank}</dd>
           </dl>
 
           {r.skipped.length > 0 && (
-            <p className="alert alert--warn">แถวที่ถูกข้าม (ชื่อว่าง): {r.skipped.slice(0, 20).join(", ")}{r.skipped.length > 20 && " …"}</p>
+            <p className="alert alert--warn">ແຖວທີ່ຖືກຂ້າມ (ບໍ່ມີຊື່): {r.skipped.slice(0, 20).join(", ")}{r.skipped.length > 20 && " …"}</p>
           )}
           {r.badCoords.length > 0 && (
             <div className="alert alert--warn">
-              พิกัดอ่านไม่ได้ (ร้านจะถูกนำเข้าโดยไม่มีพิกัด):
+              ອ່ານພິກັດບໍ່ໄດ້ (ຮ້ານຈະຖືກນຳເຂົ້າໂດຍບໍ່ມີພິກັດ):
               <ul>
                 {r.badCoords.slice(0, 8).map((b) => (
-                  <li key={b.row}>แถว {b.row}: {b.value}</li>
+                  <li key={b.row}>ແຖວ {b.row}: {b.value}</li>
                 ))}
               </ul>
-              {r.badCoords.length > 8 && `…และอีก ${r.badCoords.length - 8} แถว`}
+              {r.badCoords.length > 8 && `…ແລະອີກ ${r.badCoords.length - 8} ແຖວ`}
             </div>
           )}
           {r.phoneNoZero > 0 && (
             <p className="alert alert--warn">
-              มี {r.phoneNoZero} เบอร์ที่ขึ้นต้นไม่ใช่ 0 (อาจเป็นเพราะ Excel ตัดเลข 0 นำหน้า) ตรวจไฟล์ต้นทาง ตั้งคอลัมน์เป็นชนิดข้อความแล้วนำเข้าใหม่ได้
+              ມີ {r.phoneNoZero} ເບີທີ່ບໍ່ໄດ້ຂຶ້ນຕົ້ນດ້ວຍ 0 (ອາດເປັນເພາະ Excel ຕັດເລກ 0 ນຳໜ້າ) ກວດໄຟລ໌ຕົ້ນສະບັບ ຕັ້ງຄໍລຳເປັນຂໍ້ຄວາມ ແລ້ວນຳເຂົ້າໃໝ່
             </p>
           )}
 
           <div className="form__row">
-            <button type="button" className="btn btn--ghost" onClick={() => setStep("map")}>ย้อนกลับ</button>
+            <button type="button" className="btn btn--ghost" onClick={() => setStep("map")}>ກັບຄືນ</button>
             <button
               type="button"
               className="btn"
               disabled={plan.ops.length === 0}
               onClick={() => start(chunkOps(plan.ops))}
             >
-              นำเข้า {plan.ops.length} ร้าน
+              ນຳເຂົ້າ {plan.ops.length} ຮ້ານ
             </button>
           </div>
         </div>
@@ -193,24 +193,24 @@ export default function ImportWizard({ shops, uid, onClose }) {
                 <span style={{ width: `${(progress.done / progress.total) * 100}%` }} />
               </div>
               <p className="muted">
-                {busy ? "กำลังนำเข้า…" : "เสร็จสิ้น"} batch {progress.done}/{progress.total} · สำเร็จ {result?.ok ?? progress.ok} ร้าน
+                {busy ? "ກຳລັງນຳເຂົ້າ…" : "ສຳເລັດ"} batch {progress.done}/{progress.total} · ສຳເລັດ {result?.ok ?? progress.ok} ຮ້ານ
               </p>
             </>
           )}
           {!busy && result && result.failed === 0 && (
-            <p className="alert alert--ok">นำเข้าสำเร็จ {result.ok} ร้าน</p>
+            <p className="alert alert--ok">ນຳເຂົ້າສຳເລັດ {result.ok} ຮ້ານ</p>
           )}
           {!busy && result && result.failed > 0 && (
             <>
               <p className="alert alert--error" role="alert">
-                ล้มเหลว {result.failed} ร้าน ({failedChunks.map((f) => f.error).join(", ")}) ร้านที่สำเร็จแล้วไม่ถูกเขียนซ้ำ
+                ລົ້ມເຫຼວ {result.failed} ຮ້ານ ({failedChunks.map((f) => f.error).join(", ")}) ຮ້ານທີ່ສຳເລັດແລ້ວຈະບໍ່ຖືກຂຽນຊ້ຳ
               </p>
               <button type="button" className="btn" onClick={() => start(failedChunks.map((f) => f.ops))}>
-                นำเข้าเฉพาะส่วนที่ล้มซ้ำ
+                ນຳເຂົ້າສະເພາະສ່ວນທີ່ລົ້ມເຫຼວອີກຄັ້ງ
               </button>
             </>
           )}
-          {!busy && <button type="button" className="btn btn--ghost" onClick={onClose}>ปิด</button>}
+          {!busy && <button type="button" className="btn btn--ghost" onClick={onClose}>ປິດ</button>}
         </div>
       )}
     </div>
