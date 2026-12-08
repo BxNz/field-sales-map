@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import {
+  Circle,
+  CircleMarker,
+  MapContainer,
+  Marker,
+  Popup,
+  TileLayer,
+  useMap,
+} from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
 import { collection, getDocs, query, where } from "firebase/firestore";
@@ -21,10 +29,12 @@ import { useUsers } from "../data/useUsers";
 import {
   DEFAULT_FILTERS,
   applyFilters,
+  prioritizeNearbyShops,
   isDue,
   sortShops,
   uniqueValues,
 } from "../data/shopFilters";
+import { getPosition } from "../lib/geo";
 import ShopList from "../components/ShopList";
 import ImportWizard from "../components/ImportWizard";
 import { exportShopsCsv, exportVisitsCsv } from "../lib/exportCsv";
@@ -162,6 +172,43 @@ function FocusShop({ request, shop, markerRefs, clusterRef }) {
   return null;
 }
 
+function CurrentLocation({ position }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!position) return;
+    map.flyTo(
+      [position.lat, position.lng],
+      Math.max(map.getZoom(), 15),
+      { duration: 0.6 },
+    );
+  }, [map, position]);
+
+  if (!position) return null;
+  return (
+    <>
+      <Circle
+        center={[position.lat, position.lng]}
+        radius={position.accuracy || 30}
+        pathOptions={{ color: "#2563eb", fillColor: "#3b82f6", fillOpacity: 0.12, weight: 1 }}
+      />
+      <CircleMarker
+        center={[position.lat, position.lng]}
+        radius={8}
+        pathOptions={{ color: "#ffffff", fillColor: "#2563eb", fillOpacity: 1, weight: 3 }}
+      >
+        <Popup>
+          <strong>ທ່ານຢູ່ທີ່ນີ້</strong>
+          <br />
+          {position.lat.toFixed(6)}, {position.lng.toFixed(6)}
+          <br />
+          ຄວາມຄາດເຄື່ອນປະມານ {Math.round(position.accuracy)} ແມັດ
+        </Popup>
+      </CircleMarker>
+    </>
+  );
+}
+
 export default function ShopMap() {
   const { user, role } = useAuth();
   const { shops, loading, error, pending } = useShops(true);
@@ -172,7 +219,13 @@ export default function ShopMap() {
   const [popupShopId, setPopupShopId] = useState(null);
   const [mobileFunnelOpen, setMobileFunnelOpen] = useState(false);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  const [keyboardInset, setKeyboardInset] = useState(0);
   const [isSatellite, setIsSatellite] = useState(false);
+  const [currentLocation, setCurrentLocation] = useState(null);
+  const [nearbyEnabled, setNearbyEnabled] = useState(false);
+  const [nearbyRadiusKm, setNearbyRadiusKm] = useState(5);
+  const [nearbyBusy, setNearbyBusy] = useState(false);
+  const [nearbyError, setNearbyError] = useState("");
   const [focusReq, setFocusReq] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [form, setForm] = useState(null);
@@ -192,6 +245,28 @@ export default function ShopMap() {
       clearInterval(timer);
     };
   }, []);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+
+    const updateKeyboardInset = () => {
+      const inset =
+        document.documentElement.clientHeight -
+        viewport.height -
+        viewport.offsetTop;
+      setKeyboardInset(inset > 100 ? inset : 0);
+    };
+
+    updateKeyboardInset();
+    viewport.addEventListener("resize", updateKeyboardInset);
+    viewport.addEventListener("scroll", updateKeyboardInset);
+    window.addEventListener("resize", updateKeyboardInset);
+    return () => {
+      viewport.removeEventListener("resize", updateKeyboardInset);
+      viewport.removeEventListener("scroll", updateKeyboardInset);
+      window.removeEventListener("resize", updateKeyboardInset);
+    };
+  }, []);
   const [days, setDays] = useState(7);
   const recentVisits = useRecentVisits(days);
   const markerRefs = useRef(new Map());
@@ -209,10 +284,14 @@ export default function ShopMap() {
   );
 
   // ตัวกรองชุดเดียวใช้ทั้งแผนที่และรายการ
-  const filtered = useMemo(
-    () => sortShops(applyFilters(shops, filters, active), sort),
-    [shops, filters, active, sort],
-  );
+  const filtered = useMemo(() => {
+    const sorted = sortShops(applyFilters(shops, filters, active), sort);
+    return prioritizeNearbyShops(
+      sorted,
+      nearbyEnabled ? currentLocation : null,
+      nearbyRadiusKm,
+    );
+  }, [shops, filters, active, sort, currentLocation, nearbyEnabled, nearbyRadiusKm]);
 
   const onMap = useMemo(() => filtered.filter(hasCoords), [filtered]);
   const noGps = filtered.length - onMap.length;
@@ -224,6 +303,24 @@ export default function ShopMap() {
     setFilters(DEFAULT_FILTERS);
     setActive(new Set());
   };
+  async function toggleNearby() {
+    if (nearbyEnabled) {
+      setNearbyEnabled(false);
+      return;
+    }
+
+    setNearbyBusy(true);
+    setNearbyError("");
+    try {
+      const position = await getPosition();
+      setCurrentLocation(position);
+      setNearbyEnabled(true);
+    } catch (err) {
+      setNearbyError(err.message || "ຄົ້ນຫາຕຳແໜ່ງບໍ່ສຳເລັດ");
+    } finally {
+      setNearbyBusy(false);
+    }
+  }
   const focusOn = (id) => {
     setSelectedId(id);
     setFocusReq({ id, nonce: Date.now() });
@@ -351,6 +448,7 @@ export default function ShopMap() {
               markerRefs={markerRefs}
               clusterRef={clusterRef}
             />
+            <CurrentLocation position={currentLocation} />
             <MarkerClusterGroup
               ref={clusterRef}
               chunkedLoading
@@ -394,7 +492,10 @@ export default function ShopMap() {
             </div>
           )}
         </div>
-        <div className={`side ${mobilePanelOpen ? "side--mobile-open" : ""}`}>
+        <div
+          className={`side ${mobilePanelOpen ? "side--mobile-open" : ""}`}
+          style={{ "--keyboard-inset": `${keyboardInset}px` }}
+        >
           <button
             type="button"
             className="mobile-panel-toggle"
@@ -427,6 +528,13 @@ export default function ShopMap() {
             onSelect={selectShop}
             onReset={resetFilters}
             onAdd={() => setForm({ type: "new" })}
+            currentLocation={currentLocation}
+            nearbyEnabled={nearbyEnabled}
+            nearbyRadiusKm={nearbyRadiusKm}
+            setNearbyRadiusKm={setNearbyRadiusKm}
+            nearbyBusy={nearbyBusy}
+            nearbyError={nearbyError}
+            onToggleNearby={toggleNearby}
           />
           {detailShop && (
             <ShopDetail

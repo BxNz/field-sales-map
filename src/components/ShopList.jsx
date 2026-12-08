@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { hasCoords } from "../data/useShops";
-import { SORTS, countActiveFilters, isDue } from "../data/shopFilters";
+import { SORTS, countActiveFilters, distanceKm, isDue } from "../data/shopFilters";
 import { statusOf } from "../lib/statuses";
 
 const PAGE = 100;
@@ -20,6 +20,13 @@ export default function ShopList({
   onReset,
   onAdd,
   hidden,
+  currentLocation,
+  nearbyEnabled,
+  nearbyRadiusKm,
+  setNearbyRadiusKm,
+  nearbyBusy,
+  nearbyError,
+  onToggleNearby,
 }) {
   const [limit, setLimit] = useState(PAGE);
   const set = (patch) => setFilters((f) => ({ ...f, ...patch }));
@@ -52,6 +59,43 @@ export default function ShopList({
           onChange={(e) => set({ q: e.target.value })}
           aria-label="ຄົ້ນຫາຮ້ານ"
         />
+        <div className="nearby-filter">
+          <button
+            type="button"
+            className={`btn ${nearbyEnabled ? "" : "btn--ghost"}`}
+            onClick={onToggleNearby}
+            disabled={nearbyBusy}
+            aria-pressed={nearbyEnabled}
+          >
+            {nearbyBusy
+              ? "ກຳລັງຄົ້ນຫາຕຳແໜ່ງ…"
+              : nearbyEnabled
+                ? "ປິດການຈັດຮ້ານໃກ້ຂ້ອຍ"
+                : "ຈັດຮ້ານໃກ້ຂ້ອຍກ່ອນ"}
+          </button>
+          {nearbyEnabled && (
+            <label className="nearby-filter__radius">
+              <span>ລະດັບໃກ້</span>
+              <select
+                className="field field--sm"
+                value={nearbyRadiusKm}
+                onChange={(event) => setNearbyRadiusKm(Number(event.target.value))}
+                aria-label="ລະດັບຮ້ານໃກ້ຂ້ອຍ"
+              >
+                <option value={5}>5 ກມ</option>
+                <option value={10}>10 ກມ</option>
+                <option value={20}>20 ກມ</option>
+              </select>
+            </label>
+          )}
+        </div>
+        {currentLocation && (
+          <p className="nearby-location" role="status">
+            ຕຳແໜ່ງປັດຈຸບັນ: {currentLocation.lat.toFixed(6)}, {currentLocation.lng.toFixed(6)}
+            {" · "}ຈຸດສີຟ້າເທິງແຜນທີ່
+          </p>
+        )}
+        {nearbyError && <p className="alert alert--error" role="alert">{nearbyError}</p>}
 
         <details className="filters">
           <summary>ຕົວກອງເພີ່ມ{activeCount > 0 && ` (${activeCount})`}</summary>
@@ -139,6 +183,7 @@ export default function ShopList({
         {visible.map((s) => {
           const st = statusOf(s.status);
           const due = isDue(s);
+          const distance = currentLocation ? distanceKm(currentLocation, s) : null;
           return (
             <li key={s.id}>
               <button
@@ -152,6 +197,11 @@ export default function ShopList({
                   <strong>{s.name}</strong>
                   <small>
                     {[s.area, s.sales, s.phone].filter(Boolean).join(" · ")}
+                    {distance !== null && (
+                      <span className="row__distance">
+                        {distance.toFixed(1)} ກມ
+                      </span>
+                    )}
                   </small>
                 </span>
                 <span className="row__meta">

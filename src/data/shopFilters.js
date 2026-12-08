@@ -84,3 +84,44 @@ export function sortShops(list, key) {
       return arr.sort(byName);
   }
 }
+
+export function distanceKm(from, shop) {
+  if (!from || !hasCoords(shop)) return null;
+  const radians = (degrees) => (degrees * Math.PI) / 180;
+  const lat1 = radians(from.lat);
+  const lat2 = radians(shop.lat);
+  const deltaLat = lat2 - lat1;
+  const deltaLng = radians(shop.lng - from.lng);
+  const a =
+    Math.sin(deltaLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+export function prioritizeNearbyShops(list, center, radiusKm) {
+  if (!center) return list;
+  return list
+    .map((shop, index) => ({
+      shop,
+      index,
+      distance: distanceKm(center, shop),
+    }))
+    .sort((a, b) => {
+      const aHasDistance = a.distance !== null;
+      const bHasDistance = b.distance !== null;
+      if (!aHasDistance || !bHasDistance) {
+        return aHasDistance === bHasDistance
+          ? a.index - b.index
+          : aHasDistance
+            ? -1
+            : 1;
+      }
+
+      const aIsNearby = a.distance <= radiusKm;
+      const bIsNearby = b.distance <= radiusKm;
+      if (aIsNearby !== bIsNearby) return aIsNearby ? -1 : 1;
+      if (aIsNearby) return a.distance - b.distance || a.index - b.index;
+      return a.index - b.index;
+    })
+    .map(({ shop }) => shop);
+}
