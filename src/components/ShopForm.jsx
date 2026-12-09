@@ -78,6 +78,7 @@ export default function ShopForm({ shop, uid, options, onDone }) {
     area: shop?.area ?? "",
     sales: shop?.sales ?? "",
     type: shop?.type ?? "",
+    apptDate: shop?.apptDate ?? "",
     pos: shop?.pos ?? "unknown",
     hasBranches: shop?.hasBranches ?? "unknown",
     branchNote: shop?.branchNote ?? "",
@@ -186,6 +187,15 @@ export default function ShopForm({ shop, uid, options, onDone }) {
           <input className="field" list="dl-type" value={v.type} onChange={(e) => set({ type: e.target.value })} />
         </label>
       </div>
+      <label>
+        ວັນນັດເຂົ້າພົບຮ້ານ
+        <input
+          className="field"
+          type="date"
+          value={v.apptDate}
+          onChange={(e) => set({ apptDate: e.target.value })}
+        />
+      </label>
       <label>
         POS
         <select

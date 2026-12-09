@@ -1,12 +1,12 @@
 import { hasCoords } from "./useShops";
-import { needsAppt, statusOf } from "../lib/statuses";
+import { statusOf } from "../lib/statuses";
 
 // วันนี้ตามเวลาเครื่อง รูปแบบ YYYY-MM-DD
 export const todayStr = () => new Date().toLocaleDateString("sv-SE");
 
-// นัดถึงกำหนด = สถานะนัด และวันนัด <= วันนี้ (สเปกหัวข้อ 4)
+// นัดถึงกำหนดพิจารณาจากวันนัด ไม่ผูกกับสถานะร้าน
 export const isDue = (s) =>
-  Boolean(needsAppt(s.status) && s.apptDate && s.apptDate <= todayStr());
+  Boolean(s.apptDate && s.apptDate <= todayStr());
 
 export const DEFAULT_FILTERS = {
   q: "",

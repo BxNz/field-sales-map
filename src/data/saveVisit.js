@@ -7,6 +7,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { settle } from "./offline";
+import { INTEREST_TYPES } from "../lib/statuses";
 
 // บันทึกการเข้าหา: สร้าง visit + อัปเดตร้าน ใน batched write เดียว (สเปกหัวข้อ 6)
 // ไม่ให้เหลือแค่อย่างใดอย่างหนึ่ง
@@ -18,7 +19,8 @@ export function saveVisit({
   uid,
   ts,
   status,
-  apptDate,
+  interestType,
+  interestCondition,
   note,
   verified,
   coords,
@@ -29,6 +31,13 @@ export function saveVisit({
 }) {
   const visitRef = doc(db, "visits", visitId ?? newVisitId());
   const shopRef = doc(db, "shops", shop.id);
+  const from = shop.status || "wait";
+  const savedInterestType =
+    status === "interested" && INTEREST_TYPES.some((type) => type.key === interestType)
+      ? interestType
+      : "";
+  const savedInterestCondition =
+    savedInterestType === "conditions" ? String(interestCondition ?? "").trim() : "";
 
   const changed =
     verified.name !== (shop.name ?? "") ||
@@ -46,9 +55,10 @@ export function saveVisit({
     shopName: verified.name,
     ts: tsStamp,
     by: uid,
-    from: shop.status || "wait",
+    from,
     to: status,
-    apptDate,
+    ...(savedInterestType ? { interestType: savedInterestType } : {}),
+    ...(savedInterestCondition ? { interestCondition: savedInterestCondition } : {}),
     note,
     photos, // Cloudinary IDs are prefixed; legacy Firebase Storage paths remain supported.
     ...(photoPending ? { photoPending: true } : {}), // รูปค้างในคิวเครื่อง รออัปโหลด
@@ -58,7 +68,8 @@ export function saveVisit({
   });
   batch.update(shopRef, {
     status,
-    apptDate,
+    interestType: savedInterestType,
+    interestCondition: savedInterestCondition,
     lastVisit,
     name: verified.name,
     phone: verified.phone,

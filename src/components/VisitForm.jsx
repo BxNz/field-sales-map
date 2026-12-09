@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
-import { STATUSES, needsAppt, nextStatusKey, statusOf } from "../lib/statuses";
+import {
+  INTEREST_TYPES,
+  STATUSES,
+  nextStatusKey,
+  statusOf,
+} from "../lib/statuses";
 import { newVisitId, saveVisit } from "../data/saveVisit";
 import { tryUploadNow } from "../data/photos";
+import { useVisits } from "../data/useVisits";
 import { compressImage } from "../lib/image";
 import { enqueuePhoto, removePhoto } from "../lib/photoQueue";
 import { getPosition } from "../lib/geo";
 import { hasCoords } from "../data/useShops";
+import VisitPhotos from "./VisitPhotos";
 
 const pad = (n) => String(n).padStart(2, "0");
 const toLocalInput = (d) =>
@@ -13,9 +20,11 @@ const toLocalInput = (d) =>
 
 // ฟอร์มบันทึกการเข้าหา = ทางเดียวที่เปลี่ยนสถานะร้านได้ (สเปกหัวข้อ 3–4)
 export default function VisitForm({ shop, uid, onDone }) {
+  const { visits, loading: visitsLoading, error: visitsError } = useVisits(shop.id);
   const [ts, setTs] = useState(() => toLocalInput(new Date()));
   const [status, setStatus] = useState(shop.status || "wait");
-  const [appt, setAppt] = useState(shop.apptDate || "");
+  const [interestType, setInterestType] = useState(shop.interestType || "unknown");
+  const [interestCondition, setInterestCondition] = useState(shop.interestCondition || "");
   const [name, setName] = useState(shop.name ?? "");
   const [phone, setPhone] = useState(shop.phone ?? "");
   const [address, setAddress] = useState(shop.address ?? "");
@@ -46,8 +55,10 @@ export default function VisitForm({ shop, uid, onDone }) {
   }
 
   const current = statusOf(shop.status);
-  const nextKey = nextStatusKey(shop.status || "wait");
-  const wantsAppt = needsAppt(status);
+  const nextKey = nextStatusKey(shop.status || "wait", interestType);
+  const existingShopPhoto = visits
+    .flatMap((visit) => (Array.isArray(visit.photos) ? visit.photos : []))
+    .find((path) => typeof path === "string" && path.length > 0);
 
   async function useMyLocation() {
     setGpsMsg("");
@@ -66,40 +77,47 @@ export default function VisitForm({ shop, uid, onDone }) {
   function validate() {
     const when = new Date(ts);
     if (!ts || Number.isNaN(when.getTime())) return "ກະລຸນາເລືອກວັນ ແລະ ເວລາເຂົ້າພົບ";
-    if (wantsAppt && !appt) return "ສະຖານະນີ້ຕ້ອງລະບຸວັນນັດ";
+    if (status === "interested" && !INTEREST_TYPES.some((type) => type.key === interestType))
+      return "ກະລຸນາເລືອກລັກສະນະຂອງຮ້ານທີ່ສົນໃຈ";
+    if (status === "interested" && interestType === "conditions" && !interestCondition.trim())
+      return "ກະລຸນາລະບຸວ່າຮ້ານມີເງື່ອນໄຂຫຍັງ";
     if (!name.trim() || !phone.trim() || !address.trim())
       return "ຊື່ຮ້ານ, ເບີໂທ ແລະ ທີ່ຢູ່ຫ້າມວ່າງ ກະລຸນາກວດ ແລະ ແກ້ໃຫ້ຖືກຕ້ອງ";
     if (!confirmed) return "ກະລຸນາໝາຍຢືນຢັນວ່າໄດ້ກວດຂໍ້ມູນກັບຮ້ານຈິງແລ້ວ";
-    if (!photo) return "ກະລຸນາຖ່າຍຮູບໜ້າຮ້ານກ່ອນບັນທຶກ";
+    if (!existingShopPhoto && !photo) return "ກະລຸນາຖ່າຍຮູບໜ້າຮ້ານກ່ອນບັນທຶກ";
     return "";
   }
 
   async function onSubmit(e) {
     e.preventDefault();
+    if (visitsLoading) return;
     const problem = validate();
     setError(problem);
     if (problem) return;
     setBusy(true);
     const visitId = newVisitId();
     try {
-      // Queue only offline/transient Cloudinary failures; configuration and HTTP errors are shown.
-      setStage("ກຳລັງອັບໂຫຼດຮູບ…");
-      const path = await tryUploadNow(visitId, photo.blob);
-      if (!path) await enqueuePhoto({ visitId, shopId: shop.id, blob: photo.blob });
+      let path = null;
+      if (!existingShopPhoto) {
+        setStage("ກຳລັງອັບໂຫຼດຮູບ…");
+        path = await tryUploadNow(visitId, photo.blob);
+        if (!path) await enqueuePhoto({ visitId, shopId: shop.id, blob: photo.blob });
+      }
       setStage("ກຳລັງບັນທຶກ…");
       const result = await saveVisit({
         shop,
         uid,
         ts: new Date(ts),
         status,
-        apptDate: wantsAppt ? appt : "", // ວັນນັດມີຄ່າສະເພາະສະຖານະນັດ
+        interestType,
+        interestCondition,
         note: note.trim(),
         verified: { name: name.trim(), phone: phone.trim(), address: address.trim() },
         coords,
         setShopPin,
         visitId,
         photos: path ? [path] : [],
-        photoPending: !path,
+        photoPending: Boolean(!existingShopPhoto && !path),
       });
       onDone(result);
     } catch (err) {
@@ -138,17 +156,37 @@ export default function VisitForm({ shop, uid, onDone }) {
             ))}
           </select>
         </label>
+        {status === "interested" && (
+          <label>
+            <span className="req">ລັກສະນະຮ້ານທີ່ສົນໃຈ</span>
+            <select
+              className="field"
+              value={interestType}
+              onChange={(e) => setInterestType(e.target.value)}
+            >
+              <option value="unknown">ເລືອກລັກສະນະ</option>
+              {INTEREST_TYPES.map((type) => (
+                <option key={type.key} value={type.key}>{type.label}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {status === "interested" && interestType === "conditions" && (
+          <label>
+            <span className="req">ເງື່ອນໄຂຂອງຮ້ານ</span>
+            <textarea
+              className="field"
+              rows={3}
+              value={interestCondition}
+              onChange={(e) => setInterestCondition(e.target.value)}
+              placeholder="ພິມວ່າຮ້ານຕ້ອງການເງື່ອນໄຂຫຍັງ"
+            />
+          </label>
+        )}
         {nextKey && nextKey !== status && (
           <button type="button" className="btn btn--ghost" onClick={() => setStatus(nextKey)}>
             ໄປຂັ້ນຕໍ່ໄປ: {statusOf(nextKey).label}
           </button>
-        )}
-
-        {wantsAppt && (
-          <label>
-            <span className="req">ວັນນັດ</span>
-            <input className="field" type="date" value={appt} onChange={(e) => setAppt(e.target.value)} />
-          </label>
         )}
 
         <fieldset className="form__verify">
@@ -172,22 +210,40 @@ export default function VisitForm({ shop, uid, onDone }) {
         </fieldset>
 
         <fieldset className="form__photo">
-          <legend><span className="req">ຮູບໜ້າຮ້ານ</span></legend>
-          {photo ? (
-            <img className="photo-prev" src={photo.url} alt="ຕົວຢ່າງຮູບໜ້າຮ້ານ" />
+          <legend>
+            {existingShopPhoto ? "ຮູບໜ້າຮ້ານເດີມ" : <span className="req">ຮູບໜ້າຮ້ານ</span>}
+          </legend>
+          {visitsLoading ? (
+            <p className="muted form__hint" role="status">ກຳລັງກວດຮູບໜ້າຮ້ານ…</p>
+          ) : existingShopPhoto ? (
+            <>
+              <VisitPhotos paths={[existingShopPhoto]} />
+              <p className="muted form__hint">ສະແດງຮູບເດີມເພື່ອອ້າງອີງ ຈະບໍ່ບັນທຶກຮູບໃໝ່</p>
+            </>
           ) : (
-            <p className="muted form__hint">ຍັງບໍ່ໄດ້ຖ່າຍຮູບ</p>
+            <>
+              {visitsError && (
+                <p className="alert alert--error" role="alert">
+                  ກວດຮູບເກົ່າບໍ່ສຳເລັດ: {visitsError.code || visitsError.message}
+                </p>
+              )}
+              {photo ? (
+                <img className="photo-prev" src={photo.url} alt="ຕົວຢ່າງຮູບໜ້າຮ້ານ" />
+              ) : (
+                <p className="muted form__hint">ຍັງບໍ່ມີຮູບໜ້າຮ້ານເກົ່າ</p>
+              )}
+              <div className="form__row">
+                <label className="btn btn--ghost wizard__file">
+                  {photo ? "ຖ່າຍຮູບໃໝ່" : "ຖ່າຍຮູບ"}
+                  <input type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
+                </label>
+                <label className="btn btn--ghost wizard__file">
+                  ເລືອກຈາກເຄື່ອງ
+                  <input type="file" accept="image/*" hidden onChange={onPhoto} />
+                </label>
+              </div>
+            </>
           )}
-          <div className="form__row">
-            <label className="btn btn--ghost wizard__file">
-              {photo ? "ຖ່າຍຮູບໃໝ່" : "ຖ່າຍຮູບ"}
-              <input type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
-            </label>
-            <label className="btn btn--ghost wizard__file">
-              ເລືອກຈາກເຄື່ອງ
-              <input type="file" accept="image/*" hidden onChange={onPhoto} />
-            </label>
-          </div>
         </fieldset>
 
         <label>
@@ -211,8 +267,12 @@ export default function VisitForm({ shop, uid, onDone }) {
 
       <div className="form__footer">
         {error && <p className="alert alert--error" role="alert">{error}</p>}
-        <button className="btn" type="submit" disabled={busy}>
-          {busy ? stage || "ກຳລັງບັນທຶກ…" : "ບັນທຶກການເຂົ້າພົບ"}
+        <button className="btn" type="submit" disabled={busy || visitsLoading}>
+          {visitsLoading
+            ? "ກຳລັງກວດຮູບໜ້າຮ້ານ…"
+            : busy
+              ? stage || "ກຳລັງບັນທຶກ…"
+              : "ບັນທຶກການເຂົ້າພົບ"}
         </button>
       </div>
     </form>

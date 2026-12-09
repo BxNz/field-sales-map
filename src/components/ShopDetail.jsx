@@ -1,7 +1,7 @@
 import { hasCoords } from "../data/useShops";
 import { useVisits } from "../data/useVisits";
 import { isDue } from "../data/shopFilters";
-import { statusOf } from "../lib/statuses";
+import { interestTypeOf, statusOf } from "../lib/statuses";
 import VisitPhotos from "./VisitPhotos";
 
 
@@ -16,7 +16,7 @@ function Chip({ status }) {
 }
 
 export default function ShopDetail({ shop, users, onBack, onVisit, onEdit, onDelete }) {
-  const { visits, loading } = useVisits(shop.id);
+  const { visits, loading, error: visitsError } = useVisits(shop.id);
   const due = isDue(shop);
 
   return (
@@ -53,6 +53,18 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit, onDel
           <dd>{shop.address || "—"}</dd>
           <dt>ພື້ນທີ່ · ສະຖານະ</dt>
           <dd>{[shop.area, shop.sales].filter(Boolean).join(" · ") || "—"}</dd>
+          {shop.status === "interested" && (
+            <>
+              <dt>ລັກສະນະຮ້ານທີ່ສົນໃຈ</dt>
+              <dd>{interestTypeOf(shop.interestType)}</dd>
+            </>
+          )}
+          {shop.status === "interested" && shop.interestType === "conditions" && (
+            <>
+              <dt>ເງື່ອນໄຂຂອງຮ້ານ</dt>
+              <dd>{shop.interestCondition || "—"}</dd>
+            </>
+          )}
           <dt>ປະເພດ · ລະຫັດ</dt>
           <dd>{[shop.type, shop.code].filter(Boolean).join(" · ") || "—"}</dd>
           <dt>POS</dt>
@@ -94,7 +106,7 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit, onDel
               "ຍັງບໍ່ມີພິກັດ (ກົດ “ແກ້ໄຂຮ້ານ” ເພື່ອປັກໝຸດ)"
             )}
           </dd>
-          <dt>ມື້ນັດ</dt>
+          <dt>ວັນນັດເຂົ້າພົບ</dt>
           <dd className={due ? "is-due" : ""}>{shop.apptDate || "—"}</dd>
           <dt>ເຂົ້າຫາລ່າສູດ</dt>
           <dd>{fmt(shop.lastVisit)}</dd>
@@ -102,7 +114,12 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit, onDel
 
         <h3 className="detail__h3">ປະວັດການ</h3>
         {loading && <p className="muted">ກຳລັງໂຫລດ…</p>}
-        {!loading && visits.length === 0 && (
+        {visitsError && (
+          <p className="alert alert--error" role="alert">
+            ໂຫຼດປະຫວັດບໍ່ສຳເລັດ: {visitsError.code || visitsError.message}
+          </p>
+        )}
+        {!loading && !visitsError && visits.length === 0 && (
           <p className="muted">ຍັງບໍ່ມີປະວັດການ</p>
         )}
         <ol className="history">
@@ -117,6 +134,12 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit, onDel
                 <Chip status={v.to} />
               </div>
               {v.apptDate && <div className="hist__line">ນັດ {v.apptDate}</div>}
+              {v.to === "interested" && v.interestType && (
+                <div className="hist__line">{interestTypeOf(v.interestType)}</div>
+              )}
+              {v.to === "interested" && v.interestCondition && (
+                <p className="hist__note">{v.interestCondition}</p>
+              )}
               {v.note && <p className="hist__note">{v.note}</p>}
               <VisitPhotos
                 paths={v.photos}

@@ -13,6 +13,7 @@ function fields(values) {
     area: clean(values.area),
     sales: clean(values.sales),
     type: clean(values.type),
+    apptDate: clean(values.apptDate),
     pos: ["yes", "no"].includes(values.pos) ? values.pos : "unknown",
     hasBranches: ["yes", "no"].includes(values.hasBranches) ? values.hasBranches : "unknown",
     branchNote: values.hasBranches === "yes" ? clean(values.branchNote) : "",
@@ -28,7 +29,6 @@ export async function createShop(values, uid) {
     setDoc(ref, {
       ...fields(values),
       status: "wait",
-      apptDate: "",
       lastVisit: null,
       updatedBy: uid,
       createdAt: serverTimestamp(),
@@ -38,7 +38,7 @@ export async function createShop(values, uid) {
   return { id: ref.id, result };
 }
 
-// แก้ข้อมูลพื้นฐาน (ไม่แตะ status/apptDate/lastVisit — สถานะเปลี่ยนผ่านฟอร์มบันทึกการเข้าหาเท่านั้น)
+// ແກ້ຂໍ້ມູນຮ້ານ ແລະ ວັນນັດ; ສະຖານະ/lastVisit ປ່ຽນຜ່ານຟອມບັນທຶກເຂົ້າພົບເທົ່ານັ້ນ
 export function updateShop(id, values, uid) {
   return settle(
     updateDoc(doc(db, "shops", id), {
