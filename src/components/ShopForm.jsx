@@ -80,6 +80,7 @@ export default function ShopForm({ shop, uid, options, onDone }) {
     type: shop?.type ?? "",
     apptDate: shop?.apptDate ?? "",
     pos: shop?.pos ?? "unknown",
+    posNote: shop?.posNote ?? "",
     hasBranches: shop?.hasBranches ?? "unknown",
     branchNote: shop?.branchNote ?? "",
   });
@@ -201,13 +202,30 @@ export default function ShopForm({ shop, uid, options, onDone }) {
         <select
           className="field"
           value={v.pos}
-          onChange={(e) => set({ pos: e.target.value })}
+          onChange={(e) =>
+            set({
+              pos: e.target.value,
+              ...(e.target.value === "yes" ? {} : { posNote: "" }),
+            })
+          }
         >
           <option value="unknown">ຍັງບໍ່ລະບຸ</option>
           <option value="yes">ມີ POS</option>
           <option value="no">ບໍ່ມີ POS</option>
         </select>
       </label>
+      {v.pos === "yes" && (
+        <label>
+          ລາຍລະອຽດ POS
+          <textarea
+            className="field"
+            rows={3}
+            value={v.posNote}
+            onChange={(e) => set({ posNote: e.target.value })}
+            placeholder="ພິມລາຍລະອຽດ POS"
+          />
+        </label>
+      )}
       <label>
         ຮ້ານນີ້ມີສາຂາບໍ?
         <select

@@ -15,6 +15,7 @@ function fields(values) {
     type: clean(values.type),
     apptDate: clean(values.apptDate),
     pos: ["yes", "no"].includes(values.pos) ? values.pos : "unknown",
+    posNote: values.pos === "yes" ? clean(values.posNote) : "",
     hasBranches: ["yes", "no"].includes(values.hasBranches) ? values.hasBranches : "unknown",
     branchNote: values.hasBranches === "yes" ? clean(values.branchNote) : "",
     lat: values.lat ?? null,

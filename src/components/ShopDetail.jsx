@@ -82,6 +82,12 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit, onDel
                 ? "ບໍ່ມີ POS"
                 : "ຍັງບໍ່ລະບຸ"}
           </dd>
+          {shop.pos === "yes" && (
+            <>
+              <dt>ລາຍລະອຽດ POS</dt>
+              <dd>{shop.posNote || "—"}</dd>
+            </>
+          )}
           <dt>ມີສາຂາ</dt>
           <dd>
             {shop.hasBranches === "yes"
