@@ -1,4 +1,9 @@
-import { arrayUnion, deleteField, doc, updateDoc } from "firebase/firestore";
+import {
+  arrayUnion,
+  deleteField,
+  doc,
+  runTransaction,
+} from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { enqueuePhoto, listPhotos, removePhoto } from "../lib/photoQueue";
 import { CLOUDINARY_PHOTO_PREFIX, getCloudinaryConfig } from "../lib/cloudinary";
@@ -74,6 +79,46 @@ export async function tryUploadNow(visitId, blob) {
 
 let flushing = false;
 
+function updateQueuedPhoto(item, photoRef, uploadError = null) {
+  const visitId = item.targetVisitId || item.visitId;
+  const queueId = item.queueId || item.visitId;
+  return runTransaction(db, async (transaction) => {
+    const visitRef = doc(db, "visits", visitId);
+    const snapshot = await transaction.get(visitRef);
+    if (!snapshot.exists()) {
+      const error = new Error("The visit for this queued photo is not synced yet.");
+      error.code = "unavailable";
+      error.retryable = true;
+      throw error;
+    }
+
+    const visit = snapshot.data();
+    const pendingIds = Array.isArray(visit.pendingPhotoIds)
+      ? visit.pendingPhotoIds
+      : null;
+    const changes = {};
+    if (photoRef) changes.photos = arrayUnion(photoRef);
+    if (uploadError) changes.photoUploadError = uploadError.message;
+    else changes.photoUploadError = deleteField();
+
+    if (pendingIds) {
+      const remainingIds = pendingIds.filter((id) => id !== queueId);
+      changes.pendingPhotoIds = remainingIds.length
+        ? remainingIds
+        : deleteField();
+      changes.photoPendingCount = remainingIds.length
+        ? remainingIds.length
+        : deleteField();
+      changes.photoPending = remainingIds.length ? true : deleteField();
+    } else {
+      changes.photoPending = deleteField();
+      changes.photoPendingCount = deleteField();
+    }
+
+    transaction.update(visitRef, changes);
+  });
+}
+
 // Upload queued photos and link their Cloudinary IDs to visits.photos.
 export async function flushPhotoQueue() {
   if (flushing || !navigator.onLine) return 0;
@@ -88,24 +133,29 @@ export async function flushPhotoQueue() {
       return 0;
     }
     for (const originalItem of queued) {
-      let item = originalItem;
+      let item = {
+        ...originalItem,
+        queueId: originalItem.queueId || originalItem.visitId,
+        targetVisitId: originalItem.targetVisitId || originalItem.visitId,
+      };
       let photoRef = item.photoRef;
       if (!photoRef) {
         try {
-          photoRef = await uploadVisitPhoto(item.visitId, item.blob, 60000);
+          photoRef = await uploadVisitPhoto(item.queueId, item.blob, 60000);
         } catch (err) {
           if (err.retryable) {
-            console.warn("Queued Cloudinary upload failed; it will be retried.", item.visitId, err.message);
+            console.warn("Queued Cloudinary upload failed; it will be retried.", item.queueId, err.message);
             continue;
           }
           try {
-            await updateDoc(doc(db, "visits", item.visitId), {
-              photoPending: deleteField(),
-              photoUploadError: err.message,
-            });
-            await removePhoto(item.visitId);
+            await updateQueuedPhoto(item, null, err);
+            await removePhoto(item.queueId);
           } catch (saveErr) {
-            console.warn("Could not save the queued photo error; it will be retried.", item.visitId, saveErr);
+            if (saveErr.code === "not-found") {
+              await removePhoto(item.queueId);
+            } else {
+              console.warn("Could not save the queued photo error; it will be retried.", item.queueId, saveErr);
+            }
           }
           continue;
         }
@@ -114,26 +164,22 @@ export async function flushPhotoQueue() {
         try {
           await enqueuePhoto(item);
         } catch (err) {
-          console.warn("Could not save the Cloudinary photo ID to the local queue; it will be retried.", item.visitId, err);
+          console.warn("Could not save the Cloudinary photo ID to the local queue; it will be retried.", item.queueId, err);
           continue;
         }
       }
 
       try {
-        await updateDoc(doc(db, "visits", item.visitId), {
-          photos: arrayUnion(photoRef),
-          photoPending: deleteField(),
-          photoUploadError: deleteField(),
-        });
-        await removePhoto(item.visitId);
+        await updateQueuedPhoto(item, photoRef);
+        await removePhoto(item.queueId);
         sent += 1;
       } catch (err) {
         if (err.code === "not-found") {
-          await removePhoto(item.visitId);
+          await removePhoto(item.queueId);
         } else {
           console.warn(
             "ส่งรูปจากคิวไม่สำเร็จ จะลองใหม่รอบหน้า",
-            item.visitId,
+            item.queueId,
             err.code || err.message
           );
         }

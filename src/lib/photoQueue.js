@@ -32,9 +32,32 @@ const changed = (r) => {
   return r;
 };
 export const enqueuePhoto = (item) =>
-  run("readwrite", (s) => s.put({ ...item, queuedAt: Date.now() })).then(
-    changed,
-  );
-export const removePhoto = (visitId) =>
-  run("readwrite", (s) => s.delete(visitId)).then(changed);
+  run("readwrite", (s) => {
+    const targetVisitId = item.targetVisitId || item.visitId;
+    const queueId = item.queueId || targetVisitId;
+    return s.put({
+      ...item,
+      queueId,
+      visitId: queueId,
+      targetVisitId,
+      queuedAt: Date.now(),
+    });
+  }).then(changed);
+
+export const removePhoto = (queueId) =>
+  run("readwrite", (s) => s.delete(queueId)).then(changed);
+
+export const removePhotosForVisit = (visitId) =>
+  run("readwrite", (s) => {
+    const request = s.openCursor();
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      if ((cursor.value.targetVisitId || cursor.value.visitId) === visitId)
+        cursor.delete();
+      cursor.continue();
+    };
+    return request;
+  }).then(changed);
+
 export const listPhotos = () => run("readonly", (s) => s.getAll());

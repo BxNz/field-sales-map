@@ -1,6 +1,6 @@
 import { collection, deleteDoc, doc, getDocs, query, where, writeBatch } from "firebase/firestore";
 import { db } from "../lib/firebase";
-import { removePhoto } from "../lib/photoQueue";
+import { removePhotosForVisit } from "../lib/photoQueue";
 
 const BATCH = 400;
 
@@ -21,5 +21,5 @@ export async function deleteShopCascade(shopId, visitRefs) {
   }
   await deleteDoc(doc(db, "shops", shopId));
   // รูปที่ค้างในคิวของเครื่องนี้และผูกกับประวัติที่เพิ่งลบ ไม่ต้องส่งอีก
-  await Promise.all(visitRefs.map((r) => removePhoto(r.id).catch(() => {})));
+  await Promise.all(visitRefs.map((r) => removePhotosForVisit(r.id).catch(() => {})));
 }

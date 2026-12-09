@@ -27,7 +27,7 @@ export function saveVisit({
   setShopPin,
   visitId,
   photos = [],
-  photoPending = false,
+  pendingPhotoIds = [],
 }) {
   const visitRef = doc(db, "visits", visitId ?? newVisitId());
   const shopRef = doc(db, "shops", shop.id);
@@ -61,7 +61,13 @@ export function saveVisit({
     ...(savedInterestCondition ? { interestCondition: savedInterestCondition } : {}),
     note,
     photos, // Cloudinary IDs are prefixed; legacy Firebase Storage paths remain supported.
-    ...(photoPending ? { photoPending: true } : {}), // รูปค้างในคิวเครื่อง รออัปโหลด
+    ...(pendingPhotoIds.length
+      ? {
+          photoPending: true,
+          photoPendingCount: pendingPhotoIds.length,
+          pendingPhotoIds,
+        }
+      : {}),
     ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
     verified: { ...verified, changed },
     createdAt: serverTimestamp(),

@@ -75,13 +75,13 @@ function FitBounds({ points, fitKey }) {
 }
 
 function ShopPopupPhoto({ shopId }) {
-  const [photo, setPhoto] = useState("");
+  const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let live = true;
-    setPhoto("");
+    setPhotos([]);
     setLoading(true);
     setFailed(false);
 
@@ -91,10 +91,16 @@ function ShopPopupPhoto({ shopId }) {
         visits.sort(
           (a, b) => (b.ts?.toMillis?.() ?? 0) - (a.ts?.toMillis?.() ?? 0),
         );
-        const latestPhoto = visits
-          .flatMap((visit) => (Array.isArray(visit.photos) ? visit.photos : []))
-          .find((path) => typeof path === "string" && path.length > 0);
-        if (live) setPhoto(latestPhoto || "");
+        const photos = [
+          ...new Set(
+            visits
+              .flatMap((visit) =>
+                Array.isArray(visit.photos) ? visit.photos : [],
+              )
+              .filter((path) => typeof path === "string" && path.length > 0),
+          ),
+        ];
+        if (live) setPhotos(photos);
       })
       .catch((err) => {
         console.error("โหลดรูปร้านในแผนที่ไม่สำเร็จ:", err);
@@ -113,10 +119,10 @@ function ShopPopupPhoto({ shopId }) {
     return <small className="popup__photo-state">ກຳລັງໂຫລດຮູບ…</small>;
   if (failed)
     return <small className="popup__photo-state">ໂຫລດຮູບບໍ່ສຳເລັດ</small>;
-  if (!photo) return null;
+  if (!photos.length) return null;
   return (
     <div className="popup__photo">
-      <VisitPhotos paths={[photo]} />
+      <VisitPhotos paths={[photos[0]]} galleryPaths={photos} />
     </div>
   );
 }

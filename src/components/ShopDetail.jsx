@@ -17,6 +17,13 @@ function Chip({ status }) {
 
 export default function ShopDetail({ shop, users, onBack, onVisit, onEdit, onDelete }) {
   const { visits, loading, error: visitsError } = useVisits(shop.id);
+  const shopPhotoPaths = [
+    ...new Set(
+      visits
+        .flatMap((visit) => (Array.isArray(visit.photos) ? visit.photos : []))
+        .filter((path) => typeof path === "string" && path.length > 0),
+    ),
+  ];
   const due = isDue(shop);
 
   return (
@@ -143,7 +150,9 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit, onDel
               {v.note && <p className="hist__note">{v.note}</p>}
               <VisitPhotos
                 paths={v.photos}
+                galleryPaths={shopPhotoPaths}
                 pending={v.photoPending}
+                pendingCount={v.photoPendingCount}
                 uploadError={v.photoUploadError}
               />
               {v.verified?.changed && (

@@ -143,7 +143,7 @@ h1, h2 { line-height: 1.25; margin: 0 0 .25rem; }
 .popup__nav { margin-top: .25rem; color: var(--teal); font-weight: 500; }
 .popup__photo { max-width: 16rem; }
 .popup__photo .hist__photos { display: block; }
-.popup__photo .hist__photos a { display: block; }
+.popup__photo .hist__photos .hist__photo-button { display: block; }
 .popup__photo .hist__photo { width: 100%; height: 8rem; object-fit: cover; }
 .popup__photo-state { color: var(--ink-soft); }
 
@@ -380,8 +380,29 @@ h1, h2 { line-height: 1.25; margin: 0 0 .25rem; }
 .photo-prev { width: 100%; max-height: 240px; object-fit: cover; border-radius: var(--radius); }
 .hist__photos { display: flex; flex-wrap: wrap; gap: .4rem; }
 .hist__photo { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); background: var(--mist); }
+.hist__photo-button { display: block; padding: 0; border: 0; border-radius: var(--radius); background: transparent; cursor: zoom-in; }
+.hist__photo-button:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.form__photo-item { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; }
 .hist__pending { color: #6b4b00; background: #fff4d6; padding: .1rem .5rem; border-radius: var(--radius); }
+.modal__card--photo { width: min(96vw, 72rem); height: min(88vh, 64rem); max-height: 94vh; }
+.modal__body--photo { display: flex; flex: 1 1 0; min-height: 0; align-items: center; justify-content: center; overflow: hidden; padding: .5rem; background: var(--ink); }
+.photo-modal__image { display: block; width: auto; height: auto; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; object-fit: contain; }
+.photo-viewer { position: relative; display: grid; width: 100%; height: 100%; min-height: 0; grid-template-columns: 3rem minmax(0, 1fr) 3rem; grid-template-rows: minmax(0, 1fr); align-items: center; gap: .5rem; touch-action: pan-y; }
+.photo-viewer--single { grid-template-columns: minmax(0, 1fr); }
+.photo-viewer__nav { z-index: 1; display: grid; width: 3rem; height: 3rem; place-items: center; border: 1px solid rgba(255, 255, 255, .45); border-radius: 50%; background: rgba(255, 255, 255, .16); color: var(--white); font-size: 2rem; line-height: 1; cursor: pointer; }
+.photo-viewer__nav:hover { background: rgba(255, 255, 255, .28); }
+.photo-viewer__nav:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
+.photo-viewer .photo-modal__image, .photo-viewer__state { grid-column: 2; justify-self: center; }
+.photo-viewer--single .photo-modal__image, .photo-viewer--single .photo-viewer__state { grid-column: 1; }
+.photo-viewer__nav:first-child { grid-column: 1; grid-row: 1; }
+.photo-viewer__nav:last-of-type { grid-column: 3; grid-row: 1; }
+.photo-viewer__count { position: absolute; bottom: .5rem; left: 50%; transform: translateX(-50%); padding: .2rem .65rem; border-radius: 99px; background: rgba(18, 34, 43, .75); color: var(--white); font-size: .9rem; }
+.photo-viewer__state { color: var(--white); text-align: center; }
 
+@media (max-width: 600px) {
+  .modal__card--photo { width: 100%; height: 100%; max-height: 100%; border-radius: 0; }
+  .photo-modal__image { max-height: calc(100vh - 4.5rem); }
+}
 
 /* ---------- PWA / ซิงก์ ---------- */
 .pwa { position: fixed; z-index: 2200; left: .75rem; right: .75rem; bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); max-width: 34rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem .75rem; padding: .6rem .9rem; background: var(--ink); color: var(--white); border-radius: var(--radius); box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }
