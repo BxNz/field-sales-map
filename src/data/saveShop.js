@@ -13,6 +13,9 @@ function fields(values) {
     area: clean(values.area),
     sales: clean(values.sales),
     type: clean(values.type),
+    pos: ["yes", "no"].includes(values.pos) ? values.pos : "unknown",
+    hasBranches: ["yes", "no"].includes(values.hasBranches) ? values.hasBranches : "unknown",
+    branchNote: values.hasBranches === "yes" ? clean(values.branchNote) : "",
     lat: values.lat ?? null,
     lng: values.lng ?? null,
   };

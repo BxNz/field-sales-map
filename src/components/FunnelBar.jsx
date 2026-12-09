@@ -22,6 +22,7 @@ export default function FunnelBar({
 }) {
   const f = useMemo(() => computeFunnel(shops, visits), [shops, visits]);
   const declined = statusOf("declined");
+  const contactedNotInterested = statusOf("contacted_not_interested");
 
   return (
     <section className="funnel" aria-label="ສະຖານະຮ້ານ">
@@ -90,6 +91,19 @@ export default function FunnelBar({
             {f.declined} <Delta v={f.dCount.declined} flip />
           </strong>
           <span>{declined.label}</span>
+        </button>
+        <button
+          type="button"
+          className={`side-stat side-stat--btn ${active.has("contacted_not_interested") ? "is-on" : ""}`}
+          style={{ "--c": contactedNotInterested.color }}
+          aria-pressed={active.has("contacted_not_interested")}
+          onClick={() => onToggle("contacted_not_interested")}
+          title={contactedNotInterested.label}
+        >
+          <strong>
+            {f.counts.contacted_not_interested} <Delta v={f.dCount.contacted_not_interested} flip />
+          </strong>
+          <span>ຕິດຕໍ່ແລ້ວ ບໍ່ສົນໃຈ</span>
         </button>
         <button
           type="button"

@@ -1,6 +1,6 @@
 import { STATUSES } from "../lib/statuses";
 
-// ขั้นหลัก 1–8 (ไม่รวมสถานะทางออก "ไม่สนใจ")
+// ຂັ້ນຫຼັກ 1–9 (ບໍ່ລວມສະຖານະທາງອອກ)
 export const MAIN = STATUSES.filter((s) => !s.exit);
 
 const rankOf = (key) => MAIN.find((s) => s.key === key)?.order ?? 0; // declined = 0 (นอก funnel)
@@ -19,9 +19,10 @@ const startOfToday = () => {
 // cum[k]     = Σ จำนวนร้านที่ไปถึงขั้น k หรือไกลกว่า
 // dCount/dCum = การเปลี่ยนสุทธิในช่วงที่เลือก (นับจาก from → to ของแต่ละ visit)
 export function computeFunnel(shops, visits) {
-  const counts = { declined: 0 };
+  const exits = STATUSES.filter((s) => s.exit);
+  const counts = Object.fromEntries(exits.map((s) => [s.key, 0]));
   const cum = {};
-  const dCount = { declined: 0 };
+  const dCount = Object.fromEntries(exits.map((s) => [s.key, 0]));
   const dCum = {};
   for (const s of MAIN) {
     counts[s.key] = 0;
@@ -61,7 +62,7 @@ export function computeFunnel(shops, visits) {
   const total = shops.length;
   return {
     total, counts, cum, dCount, dCum, noGps,
-    declined: counts.declined,
+    declined: counts.declined ?? 0,
     shopsToday: visitedToday.size,
     visitsToday,
     livePct: total ? (cum.live / total) * 100 : 0,

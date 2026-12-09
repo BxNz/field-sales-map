@@ -11,6 +11,7 @@ export const isDue = (s) =>
 export const DEFAULT_FILTERS = {
   q: "",
   area: "",
+  area2: "",
   sales: "",
   type: "",
   due: false, // เฉพาะนัดถึงกำหนด
@@ -32,7 +33,7 @@ export function uniqueValues(shops, field) {
 
 export function countActiveFilters(f, statuses) {
   return (
-    (f.area ? 1 : 0) +
+    (f.area || f.area2 ? 1 : 0) +
     (f.sales ? 1 : 0) +
     (f.type ? 1 : 0) +
     (f.due ? 1 : 0) +
@@ -43,9 +44,10 @@ export function countActiveFilters(f, statuses) {
 
 export function applyFilters(shops, f, statuses) {
   const needle = f.q.trim().toLowerCase();
+  const areas = [f.area, f.area2].filter(Boolean);
   return shops.filter((s) => {
     if (statuses?.size && !statuses.has(s.status || "wait")) return false;
-    if (f.area && s.area !== f.area) return false;
+    if (areas.length && !areas.includes(s.area)) return false;
     if (f.sales && s.sales !== f.sales) return false;
     if (f.type && s.type !== f.type) return false;
     if (f.due && !isDue(s)) return false;

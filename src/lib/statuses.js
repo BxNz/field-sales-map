@@ -4,13 +4,15 @@ export const STATUSES = [
   { key: "wait",       label: "ລໍຖ້າຕິດຕໍ່",            color: "#7b8494", order: 1 },
   { key: "contacted",  label: "ຕິດຕໍ່ແລ້ວ",           color: "#2f6fdb", order: 2 },
   { key: "interested", label: "ສົນໃຈ",                color: "#7c4dcc", order: 3 },
-  { key: "registered", label: "ບັນທຶກໃນລະບົບ",      color: "#c026a3", order: 4 },
-  { key: "appt_collect", label: "ນັດວັນເກັບຂໍ້ມູນ",    color: "#d97706", order: 5, needsAppt: true },
-  { key: "collected",  label: "ເກັບຂໍ້ມູນ",           color: "#0f9488", order: 6, clearsAppt: true },
-  { key: "appt_live",  label: "ນັດວັນຂຶ້ນລະບົບ",       color: "#ea580c", order: 7, needsAppt: true },
-  { key: "live",       label: "ຂຶ້ນລະບົບ",             color: "#15803d", order: 8, final: true },
-  // สถานะทางออก เปลี่ยนกลับได้ ไม่นับในลำดับ 1–8
-  { key: "declined",   label: "ບໍ່ສົນໃຈ",              color: "#dc2626", order: 99, exit: true },
+  { key: "demo",       label: "ສົນໃຈ ແຕ່ຢາກເບິ່ງ Demo", color: "#0891b2", order: 4 },
+  { key: "registered", label: "ບັນທຶກໃນລະບົບ",      color: "#c026a3", order: 5 },
+  { key: "appt_collect", label: "ນັດວັນເກັບຂໍ້ມູນ",    color: "#d97706", order: 6, needsAppt: true },
+  { key: "collected",  label: "ເກັບຂໍ້ມູນ",           color: "#0f9488", order: 7, clearsAppt: true },
+  { key: "appt_live",  label: "ນັດວັນຂຶ້ນລະບົບ",       color: "#ea580c", order: 8, needsAppt: true },
+  { key: "live",       label: "ຂຶ້ນລະບົບ",             color: "#15803d", order: 9, final: true },
+  // ສະຖານະທາງອອກ ສາມາດປ່ຽນກັບໄດ້ ແຕ່ບໍ່ນັບໃນ Funnel
+  { key: "contacted_not_interested", label: "ຕິດຕໍ່ແລ້ວ ແຕ່ບໍ່ສົນໃຈ", color: "#b45309", order: 99, exit: true },
+  { key: "declined",   label: "ບໍ່ສົນໃຈ",              color: "#dc2626", order: 100, exit: true },
 ];
 
 export const DEFAULT_STATUS = "wait";

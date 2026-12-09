@@ -78,6 +78,9 @@ export default function ShopForm({ shop, uid, options, onDone }) {
     area: shop?.area ?? "",
     sales: shop?.sales ?? "",
     type: shop?.type ?? "",
+    pos: shop?.pos ?? "unknown",
+    hasBranches: shop?.hasBranches ?? "unknown",
+    branchNote: shop?.branchNote ?? "",
   });
   const [pin, setPin] = useState(shop && hasCoords(shop) ? { lat: shop.lat, lng: shop.lng } : null);
   const [focusKey, setFocusKey] = useState(0);
@@ -183,6 +186,42 @@ export default function ShopForm({ shop, uid, options, onDone }) {
           <input className="field" list="dl-type" value={v.type} onChange={(e) => set({ type: e.target.value })} />
         </label>
       </div>
+      <label>
+        POS
+        <select
+          className="field"
+          value={v.pos}
+          onChange={(e) => set({ pos: e.target.value })}
+        >
+          <option value="unknown">ຍັງບໍ່ລະບຸ</option>
+          <option value="yes">ມີ POS</option>
+          <option value="no">ບໍ່ມີ POS</option>
+        </select>
+      </label>
+      <label>
+        ຮ້ານນີ້ມີສາຂາບໍ?
+        <select
+          className="field"
+          value={v.hasBranches}
+          onChange={(e) => set({ hasBranches: e.target.value })}
+        >
+          <option value="unknown">ຍັງບໍ່ລະບຸ</option>
+          <option value="yes">ມີ</option>
+          <option value="no">ບໍ່ມີ</option>
+        </select>
+      </label>
+      {v.hasBranches === "yes" && (
+        <label>
+          ໝາຍເຫດກ່ຽວກັບສາຂາ
+          <textarea
+            className="field"
+            rows={3}
+            value={v.branchNote}
+            onChange={(e) => set({ branchNote: e.target.value })}
+            placeholder="ພິມລາຍລະອຽດສາຂາ"
+          />
+        </label>
+      )}
       {list("dl-area", options.areas)}
       {list("dl-sales", options.sales)}
       {list("dl-type", options.types)}

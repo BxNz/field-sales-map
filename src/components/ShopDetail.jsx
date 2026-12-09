@@ -55,6 +55,28 @@ export default function ShopDetail({ shop, users, onBack, onVisit, onEdit, onDel
           <dd>{[shop.area, shop.sales].filter(Boolean).join(" · ") || "—"}</dd>
           <dt>ປະເພດ · ລະຫັດ</dt>
           <dd>{[shop.type, shop.code].filter(Boolean).join(" · ") || "—"}</dd>
+          <dt>POS</dt>
+          <dd>
+            {shop.pos === "yes"
+              ? "ມີ POS"
+              : shop.pos === "no"
+                ? "ບໍ່ມີ POS"
+                : "ຍັງບໍ່ລະບຸ"}
+          </dd>
+          <dt>ມີສາຂາ</dt>
+          <dd>
+            {shop.hasBranches === "yes"
+              ? "ມີ"
+              : shop.hasBranches === "no"
+                ? "ບໍ່ມີ"
+                : "ຍັງບໍ່ລະບຸ"}
+          </dd>
+          {shop.hasBranches === "yes" && (
+            <>
+              <dt>ໝາຍເຫດສາຂາ</dt>
+              <dd>{shop.branchNote || "—"}</dd>
+            </>
+          )}
           <dt>ຕຳແໜ່ງ</dt>
           <dd>
             {hasCoords(shop) ? (

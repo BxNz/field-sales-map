@@ -30,6 +30,13 @@ export default function ShopList({
 }) {
   const [limit, setLimit] = useState(PAGE);
   const set = (patch) => setFilters((f) => ({ ...f, ...patch }));
+  const setArea = (slot, value) =>
+    setFilters((f) => {
+      const areas = [f.area, f.area2];
+      areas[slot] = value;
+      if (areas[0] && areas[0] === areas[1]) areas[1 - slot] = "";
+      return { ...f, area: areas[0], area2: areas[1] };
+    });
   const activeCount = countActiveFilters(filters, statuses);
   const resetKey = JSON.stringify(filters) + [...statuses].join(",") + sort;
 
@@ -103,12 +110,23 @@ export default function ShopList({
             <select
               className="field"
               value={filters.area}
-              onChange={(e) => set({ area: e.target.value })}
-              aria-label="ພື້ນທີ່"
+              onChange={(e) => setArea(0, e.target.value)}
+              aria-label="ພື້ນທີ່ 1"
             >
-              <option value="">ພື້ນທີ່: ທັງໝົດ</option>
+              <option value="">ພື້ນທີ່ 1: ທັງໝົດ</option>
               {options.areas.map((v) => (
-                <option key={v}>{v}</option>
+                <option key={v} value={v} disabled={v === filters.area2}>{v}</option>
+              ))}
+            </select>
+            <select
+              className="field"
+              value={filters.area2}
+              onChange={(e) => setArea(1, e.target.value)}
+              aria-label="ພື້ນທີ່ 2"
+            >
+              <option value="">ພື້ນທີ່ 2: ທັງໝົດ</option>
+              {options.areas.map((v) => (
+                <option key={v} value={v} disabled={v === filters.area}>{v}</option>
               ))}
             </select>
             <select
