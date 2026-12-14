@@ -5,6 +5,7 @@ import { createShop, updateShop } from "../data/saveShop";
 import { getPosition } from "../lib/geo";
 import { parseCoord, round6 } from "../lib/parseCoord";
 import { hasCoords } from "../data/useShops";
+import { SHOP_TYPES } from "../lib/shopTypes";
 
 const VIENTIANE = [17.9757, 102.6331];
 const pickIcon = L.divIcon({
@@ -178,7 +179,7 @@ export default function ShopForm({ shop, uid, options, onDone }) {
   const knownAreas = new Set((laoAddressData?.districts || []).map((district) => district.areaValue));
   const otherAreaOptions = [...new Set([...(options.areas || []), v.area].filter(Boolean))]
     .filter((area) => !knownAreas.has(area));
-  const typeOptions = [...new Set([...(options.types || []), v.type].filter(Boolean))];
+  const typeOptions = [...new Set([...SHOP_TYPES, v.type].filter(Boolean))];
 
   return (
     <form className="form" onSubmit={onSubmit} noValidate>
