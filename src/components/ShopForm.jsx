@@ -91,6 +91,28 @@ export default function ShopForm({ shop, uid, options, onDone }) {
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [laoAddressData, setLaoAddressData] = useState(null);
+  const [laoAddressError, setLaoAddressError] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    import("@lailao10x/lao-address")
+      .then(({ default: laoAddress }) => {
+        const provinces = laoAddress({ province: "all" });
+        const districts = laoAddress({ province: "all", district: "all" }).map((district) => ({
+          ...district,
+          areaValue: `${district.dn} · ${provinces.find((province) => province.pid === district.pid)?.pn ?? ""}`,
+        }));
+        if (live) setLaoAddressData({ provinces, districts });
+      })
+      .catch((err) => {
+        console.error("Could not load Lao province and district data.", err);
+        if (live) setLaoAddressError("ໂຫຼດລາຍການແຂວງ/ເມືອງບໍ່ສຳເລັດ");
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const set = (patch) => setV((x) => ({ ...x, ...patch }));
   const setPinFromOutside = (p) => {
@@ -153,6 +175,10 @@ export default function ShopForm({ shop, uid, options, onDone }) {
   const list = (id, items) => (
     <datalist id={id}>{items.map((x) => <option key={x} value={x} />)}</datalist>
   );
+  const knownAreas = new Set((laoAddressData?.districts || []).map((district) => district.areaValue));
+  const otherAreaOptions = [...new Set([...(options.areas || []), v.area].filter(Boolean))]
+    .filter((area) => !knownAreas.has(area));
+  const typeOptions = [...new Set([...(options.types || []), v.type].filter(Boolean))];
 
   return (
     <form className="form" onSubmit={onSubmit} noValidate>
@@ -177,7 +203,25 @@ export default function ShopForm({ shop, uid, options, onDone }) {
       <div className="form__row form__row--3">
         <label>
           ພື້ນທີ່/ເມືອງ
-          <input className="field" list="dl-area" value={v.area} onChange={(e) => set({ area: e.target.value })} />
+          <select className="field" value={v.area} onChange={(e) => set({ area: e.target.value })}>
+            <option value="">ເລືອກພື້ນທີ່/ເມືອງ</option>
+            {!laoAddressData && <option value="" disabled>ກຳລັງໂຫຼດລາຍການ…</option>}
+            {laoAddressData?.provinces.map((province) => (
+              <optgroup key={province.pid} label={province.pn}>
+                {laoAddressData.districts
+                  .filter((district) => district.pid === province.pid)
+                  .map((district) => (
+                    <option key={district.did} value={district.areaValue}>{district.dn}</option>
+                  ))}
+              </optgroup>
+            ))}
+            {otherAreaOptions.length > 0 && (
+              <optgroup label="ພື້ນທີ່ເກົ່າ">
+                {otherAreaOptions.map((area) => <option key={area} value={area}>{area}</option>)}
+              </optgroup>
+            )}
+          </select>
+          {laoAddressError && <small className="alert alert--error" role="alert">{laoAddressError}</small>}
         </label>
         <label>
           ສາຍຂາຍ
@@ -185,7 +229,10 @@ export default function ShopForm({ shop, uid, options, onDone }) {
         </label>
         <label>
           ປະເພດຮ້ານ
-          <input className="field" list="dl-type" value={v.type} onChange={(e) => set({ type: e.target.value })} />
+          <select className="field" value={v.type} onChange={(e) => set({ type: e.target.value })}>
+            <option value="">ເລືອກປະເພດຮ້ານ</option>
+            {typeOptions.map((type) => <option key={type} value={type}>{type}</option>)}
+          </select>
         </label>
       </div>
       <label>
@@ -250,9 +297,7 @@ export default function ShopForm({ shop, uid, options, onDone }) {
           />
         </label>
       )}
-      {list("dl-area", options.areas)}
       {list("dl-sales", options.sales)}
-      {list("dl-type", options.types)}
 
       <fieldset className="form__pin">
         <legend>ຕຳແໜ່ງຮ້ານ</legend>

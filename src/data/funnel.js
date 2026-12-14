@@ -1,6 +1,6 @@
 import { STATUSES } from "../lib/statuses";
 
-// ຂັ້ນຫຼັກ 1–9 (ບໍ່ລວມສະຖານະທາງອອກ)
+// ຂັ້ນຫຼັກ 1–10 (ບໍ່ລວມສະຖານະທາງອອກ)
 export const MAIN = STATUSES.filter((s) => !s.exit);
 
 const rankOf = (key) => MAIN.find((s) => s.key === key)?.order ?? 0; // declined = 0 (นอก funnel)

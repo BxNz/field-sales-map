@@ -20,7 +20,7 @@ const NAMES = [
 const TYPES = ["ຮ້ານຍາ", "ຮ້ານຊຳ", "ຮ້ານອາຫານ", "ຮ້ານກາເຟ", "ມິນິມາດ"];
 // ถ่วงน้ำหนักให้ "รอติดต่อ" เยอะ เหมือนใช้งานจริง
 const WEIGHTED = [
-  "wait", "wait", "wait", "wait", "contacted", "contacted", "interested",
+  "wait", "wait", "wait", "wait", "contacted", "contacted", "interested", "interested_medium",
   "registered", "appt_collect", "collected", "appt_live", "live", "declined",
 ];
 

@@ -634,8 +634,8 @@ export default function ShopMap() {
 
       {role === "admin" && (
         <details className="devtools">
-          <summary>ເຄື່ອງມືທົດສອບ (Admin)</summary>
-          <div className="devtools__row">
+          <summary>ເຄື່ອງມື(Admin)</summary>
+          {/* <div className="devtools__row">
             <button
               className="btn btn--ghost"
               disabled={Boolean(busy)}
@@ -662,7 +662,7 @@ export default function ShopMap() {
               {busy === "del" ? "ກຳລັງລືບ…" : "ລືບຮ້ານຕົວຢ່າງທັງຫມົດ"}
             </button>
             {msg && <span className="muted devtools__msg">{msg}</span>}
-          </div>
+          </div> */}
           {/* <div className="devtools__row"> */}
           <button
             className="btn btn--ghost"

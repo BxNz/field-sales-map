@@ -66,9 +66,9 @@ export default function FunnelBar({
                 <strong>
                   {f.counts[s.key]} <Delta v={f.dCount[s.key]} />
                 </strong>
-                <small>
+                {/* <small>
                   Σ {f.cum[s.key]} <Delta v={f.dCum[s.key]} /> · {pct(f.cum[s.key], f.total)}%
-                </small>
+                </small> */}
               </button>
             </div>
           );

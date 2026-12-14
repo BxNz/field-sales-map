@@ -13,6 +13,7 @@
     "@cloudinary/url-gen": "^1.22.1",
     "@fontsource/noto-sans-lao": "^5.3.1",
     "@fontsource/noto-sans-thai": "^5.3.1",
+    "@lailao10x/lao-address": "^0.0.3",
     "firebase": "^11.10.0",
     "leaflet": "^1.9.4",
     "react": "^18.3.1",
